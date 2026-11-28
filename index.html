@@ -44,12 +44,14 @@
     <button class="hbtn hmode" id="hRepeat" title="Repeat"></button>
   </section>
   <section class="cutbar" id="cutBar" hidden>
-    <div class="cutrow">
+    <div class="cutgrid">
       <button class="cutmark" id="cutA">⟦ Start here</button>
       <button class="cutmark" id="cutB">End here ⟧</button>
       <button class="rst" id="cutClose" title="Close Cut">✕</button>
+      <input class="cuttime" id="cutAt" placeholder="type time" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Start time">
+      <input class="cuttime" id="cutBt" placeholder="type time" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="End time">
+      <span class="cutinfo" id="cutLen"></span>
     </div>
-    <div class="cutinfo" id="cutLen">Play or tap to where the piece starts, then tap Start here.</div>
     <div class="cutrow">
       <button class="cutbtn" id="cutLoop">↻ Loop</button>
       <button class="cutbtn keep" id="cutKeep">Keep piece</button>

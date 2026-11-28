@@ -3256,12 +3256,31 @@ function updateCut() {
   if (!$("#cutA")) return;
   const both = st.a !== null && st.b !== null;
   $("#cutA").classList.toggle("on", st.a !== null); $("#cutB").classList.toggle("on", st.b !== null);
-  $("#cutLen").textContent = both ? `${fmtTime(st.a)} – ${fmtTime(st.b)}  ·  ${(st.b - st.a).toFixed(1)} s`
-    : st.a !== null ? `Starts at ${fmtTime(st.a)}. Now play or tap to where it ends, then tap End here.` : "Play or tap to where the piece starts, then tap Start here.";
+  $("#cutLen").textContent = both ? `${(st.b - st.a).toFixed(1)} s` : "";
+  for (const [el, t] of [[$("#cutAt"), st.a], [$("#cutBt"), st.b]]) if (document.activeElement !== el) el.value = t === null ? "" : cutClock(t);
   $("#cutKeep").disabled = $("#cutRemove").disabled = !both || !!saving; $("#cutLoop").disabled = !both;
   $("#cutLoop").classList.toggle("on", both && st.loopOn);
   if (!cutFmt && st.buffer) cutFmt = defaultCutFmt();
   $("#cutFmt").textContent = cutFmt ? `as ${fmtLabel(cutFmt)} ▾` : "";
+}
+// Start and End are each set on their own, in either order, by the button (where the song is now) or typed
+// (the user, 2026-11-28: "switch to end here even without completing start here, and then go back ... type in")
+const cutClock = t => { t = Math.round(Math.max(0, t) * 100) / 100; const s = (t % 60).toFixed(2).replace(/0$/, ""); return `${Math.floor(t / 60)}:${s.padStart(s.length - s.indexOf(".") + 2, "0")}`; };
+// 1:05.5, 65.5, 1 05.5, 1.05.5, 1:02:03 -> seconds; null when it is not a time
+function cutParse(txt) {
+  let s = txt.trim().replace(",", "."); if (!s) return null;
+  if (/^\d+\.\d{1,2}\.\d+$/.test(s)) s = s.replace(".", ":");                       // 1.05.5 from a keypad without a colon
+  const p = s.split(/[:\s]+/); if (p.length > 3 || p.some(x => !/^\d*\.?\d+$|^\d+\.$/.test(x))) return null;
+  return p.reduce((sum, x) => sum * 60 + parseFloat(x), 0);
+}
+function cutSet(which, t) {
+  if (!st.buffer) return false;
+  t = Math.max(0, Math.min(st.duration, t));
+  const other = which === "A" ? st.b : st.a;
+  if (other !== null && Math.abs(other - t) < 0.05) { toast("Start and end are at the same spot"); updateCut(); return false; }
+  if (which === "A") st.a = t; else st.b = t;
+  if (st.a !== null && st.b !== null && st.a > st.b) [st.a, st.b] = [st.b, st.a];
+  syncMarkers(); return true;
 }
 function openCut() {
   if (!st.buffer) { toast("Load a song first"); return; }
@@ -3291,8 +3310,19 @@ $("#homeTools").querySelectorAll("button").forEach(b => b.onclick = () => {
   requestAnimationFrame(() => { const el = t === "lyrics" ? $("#tab-lyrics") : $(".toolsbox"); $("#npScroll").scrollTop = el.offsetTop - 70; });
 });
 $("#cutClose").onclick = closeCut;
-$("#cutA").onclick = () => { if (!st.buffer) return; st.a = st.pos; if (st.b !== null && st.b <= st.a) st.b = null; syncMarkers(); };
-$("#cutB").onclick = () => { if (!st.buffer) return; st.b = st.pos; if (st.a === null) st.a = 0; if (st.a > st.b) [st.a, st.b] = [st.b, st.a]; if (st.b - st.a < 0.05) { st.b = null; toast("The end must come after the start"); } syncMarkers(); };
+$("#cutA").onclick = () => cutSet("A", st.pos);
+$("#cutB").onclick = () => cutSet("B", st.pos);
+for (const [id, which] of [["#cutAt", "A"], ["#cutBt", "B"]]) {
+  const el = $(id);
+  el.onchange = () => {
+    if (!el.value.trim()) { if (which === "A") st.a = null; else st.b = null; st.loopOn = false; syncMarkers(); return; }
+    const t = cutParse(el.value);
+    if (t === null) toast("Type a time like 1:05.5 or 65.5"); else if (cutSet(which, t)) seek(which === "A" ? st.a : st.b);
+    el.blur(); updateCut();
+  };
+  el.onkeydown = e => { if (e.key === "Enter") el.blur(); if (e.key === "Escape") { el.value = ""; el.blur(); updateCut(); } };
+  el.onfocus = () => el.select();
+}
 $("#cutLoop").onclick = () => { if (st.a === null || st.b === null) return; st.loopOn = !st.loopOn; syncMarkers(); if (st.loopOn) { seek(st.a); if (!st.playing) play(); } };
 $("#cutFmt").onclick = () => {
   const items = [];

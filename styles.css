@@ -633,7 +633,12 @@ body.hasmini .snack { bottom: calc(76px + env(safe-area-inset-bottom)); }
 .cutrow + .cutrow { margin-top: 8px; }
 .cutmark { flex: 1; height: 40px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.18); background: transparent; color: #fff; font-weight: 800; font-size: 14px; }
 .cutmark.on { border-color: #FF7A1A; color: #FFB27A; background: rgba(255,122,26,.12); }
-.cutinfo { margin: 8px 2px 0; color: var(--text2); font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cutgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; margin-bottom: 8px; }
+.cutgrid .cutmark { width: 100%; }
+.cuttime { min-width: 0; width: 100%; height: 34px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.18); background: rgba(0,0,0,.28); color: #fff; font: inherit; font-weight: 700; font-size: 15px; text-align: center; font-variant-numeric: tabular-nums; padding: 0 4px; }
+.cuttime:focus { outline: none; border-color: #FF7A1A; }
+.cuttime::placeholder { color: rgba(255,255,255,.28); font-weight: 500; }
+.cutinfo { color: var(--text2); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
 .cutbtn { flex: 1; height: 42px; border-radius: 12px; border: 0; background: rgba(255,255,255,.08); color: #fff; font-weight: 800; font-size: 13.5px; white-space: nowrap; }
 .cutbtn.keep { background: #FF6A00; }
 .cutbtn.on { background: rgba(255,122,26,.3); }

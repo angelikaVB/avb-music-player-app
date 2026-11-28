@@ -1,7 +1,7 @@
 {
- "code": 142,
- "name": "13.2",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.2.apk",
- "sha256": "23e49ae3d7c1560005acc1f2368f76c9e4f1b94fdb0a6fd02e4385263d1aba55",
- "notes": "File Metadata in Info: every tag and detail the file holds (ID3, Vorbis comments, iTunes, WAV INFO, Broadcast Wave, encoder, bitrate), with Copy all. Fixed: the A/B button did nothing in 13.1."
+ "code": 143,
+ "name": "13.3",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.3.apk",
+ "sha256": "6f4698b8743b5fd2d8e6ed0e86bd304cbaaef6a911394eb6c43d1203a6f49e03",
+ "notes": "Cut: Start and End can be set in either order, each on its own, and typed in (1:05.5 or 65.5)."
 }
