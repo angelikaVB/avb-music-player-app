@@ -1,7 +1,7 @@
 {
- "code": 141,
- "name": "13.1",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.1.apk",
- "sha256": "0e543dd879b286231899763d42f899cf47047559fa761a46b7034123f8fecde4",
- "notes": "A/B: compare two songs by ear. Tap A/B under the waveform, pick the other song, then tap to switch between them at the same moment. B's loudness can be matched to A."
+ "code": 142,
+ "name": "13.2",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.2.apk",
+ "sha256": "23e49ae3d7c1560005acc1f2368f76c9e4f1b94fdb0a6fd02e4385263d1aba55",
+ "notes": "File Metadata in Info: every tag and detail the file holds (ID3, Vorbis comments, iTunes, WAV INFO, Broadcast Wave, encoder, bitrate), with Copy all. Fixed: the A/B button did nothing in 13.1."
 }

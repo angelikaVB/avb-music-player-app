@@ -2,6 +2,7 @@
 // open are copied into the app's own storage, analyzed in a worker, played by
 // an AudioWorklet, re-timed/re-pitched by Rubber Band in WebAssembly.
 
+import { readMeta } from "./meta.js";
 const $ = s => document.querySelector(s);
 const RUN = ["#22D3EE", "#3B82F6", "#8B5CF6", "#D946EF", "#EC4899", "#F97316"];
 const SECTION_COLOURS = { Intro: "#2563EB", Verse: "#7C3AED", Chorus: "#C026D3", Bridge: "#EA580C", Outro: "#D97706", Part: "#0E7490" };
@@ -200,7 +201,7 @@ async function loadSong(id, autoplay = true) {
   if (token !== loadSeq) return;
   st.id = id; st.name = rec.name; st.playing = false; st.pos = 0; st.a = st.b = null; st.loopOn = false; st.bpmScale = 1; st.changed = false;
   st.music = null; st.sections = []; st.peaks = null; st.loud = null; st.checks = null; st.tags = null; st.view = { a: 0, b: 1 }; st.vzoom = 1;
-  st.analysed = false; insReset();
+  st.analysed = false; st.meta = null; insReset();
   ab.on = false; abShow();
   send({ cmd: "unload" }); send({ cmd: "loop", loop: null });
   $("#title").textContent = rec.name.replace(/\.[^.]+$/, "");
@@ -228,6 +229,7 @@ async function loadSong(id, autoplay = true) {
   if (mkEditing && mkEditing.ctx === songMk) closeMarkEdit();
   $("#notes").value = lib.notes[id] || "";
   renderMarks();
+  readMeta(rec.blob, rec.name).catch(err => [{ title: "File", rows: [["Could not be read", String(err && err.message || err)]] }]).then(m => { if (st.id !== id) return; st.meta = m; metaRender(); });
   readTags(rec.blob, rec.name).catch(() => ({})).then(tags => { if (st.id !== id) return; st.tags = tags; if (tags.artist) $("#npArtist").textContent = tags.artist; if (tags.title && !lib.renamed[id]) $("#title").textContent = tags.title; showCover(id, tags); updateMini(); mediaReport(); findLyrics(id, rec, tags); });
   if (!isRecording(id)) { lib.recent = [id, ...lib.recent.filter(x => x !== id)].slice(0, 60); save("recent"); }
   if ($("#page-recs").classList.contains("on")) renderRecList();
@@ -1050,8 +1052,20 @@ function insRender() {
       ${r.negCorr.length ? `<div class="icap">Out of phase (tap to listen)</div><ul class="ilist">${r.negCorr.slice(0, 8).map(n => `<li>${tlink(n.t)}–${fmtTime(n.end)} · correlation ${sgn(n.c, 2)}</li>`).join("")}</ul>` : ""}
       <div class="faint">Left: the live picture at the playhead (up = mid, sideways = side). Right: width by band.</div>`;
   }
+  metaRender();
   insRefRender();
   insDrawn = -1; insDraw(true);
+}
+// File Metadata (the user, 2026-11-28: "all meta that audio contains"): meta.js reads the file's own bytes
+const metaText = () => (st.meta || []).map(s => `${s.title}\n` + s.rows.map(([k, v]) => `  ${k}: ${v}`).join("\n")).join("\n\n");
+function metaRender() {
+  const el = $("#ipMeta"); if (!el) return;
+  const m = st.meta;
+  el.innerHTML = !m ? `<div class="faint">${st.id ? "Reading the file…" : "Load a song."}</div>` :
+    `<div class="imeta">` + m.map(s => `<div class="icap">${esc(s.title)}</div>${s.rows.map(([k, v]) => `<span>${esc(k)}</span><b${String(v).length > 260 ? ' class="long" title="Tap to open or fold"' : ""}>${esc(v)}</b>`).join("")}`).join("") + `</div>`
+    + `<div class="faint"><button class="tlink" id="metaCopy">Copy all</button></div>`;
+  const c = $("#metaCopy"); if (c) c.onclick = () => copyText(metaText()).then(ok => toast(ok ? "Copied" : "Could not copy"));
+  el.querySelectorAll("b.long").forEach(b => b.onclick = () => { if (!String(getSelection())) b.classList.toggle("open"); });
 }
 // ---- drawing
 function iCanvas(c) { const dpr = sizeCanvas(c), w = c.width / dpr, h = c.height / dpr, g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = IBG; g.fillRect(0, 0, w, h); g.font = "10px system-ui"; return { g, w, h }; }
@@ -1237,6 +1251,7 @@ kvGet("insRef", null).then(v => { if (v && v.v === 1) { insRef = v; insRefRender
 // ---- the panels: open/closed kept, ? explains, a jump row, times and pictures seek
 const IHELP = {
   eq: ["EQ", "Drag a dot on the curve: sideways = frequency, up or down = gain. Draw traces the whole curve with your finger. Changes are live; Save copy can include the EQ (the copy's name then says “EQ”)."],
+  meta: ["File Metadata", "Everything this file says about itself, read from its own bytes: the tags (ID3, Vorbis comments, iTunes style, WAV INFO, Broadcast Wave, XML), the stream's header (codec, sample rate, channels, bit depth, bitrate, the encoder's name where it wrote one) and every other block in the file with its size. Nothing is looked up online and nothing is guessed: what a file does not hold is not shown. A long value (lyrics, XML) opens on a tap. Copy all copies the whole list as text."],
   summary: ["Audio Truth Summary", "Every line is a measurement of this file. Lines under To check broke a rule of thumb: true peak above −1 dBTP, clipped runs, peak-to-loudness ratio under 8 dB, low-mid or upper-mid buildup in over 15% of the song, mono loss over 3 dB, left and right out of phase, over 10% stereo below 120 Hz. There is no overall score: a single grade would hide what was measured."],
   clarity: ["Clarity & Masking", "The song in 1-second steps. Orange: the share of 200–500 Hz (where mud builds) against the song's own usual level; blue: the same for 2–5 kHz (where harshness sits). Shaded: 3 dB or more over usual. Risk: Low under 5% of the song, Medium 5–15%, High over 15%. Spectral density is an estimate: how many third-octave bands are within 6 dB of the loudest one. A stereo mix has no instruments to tell apart, so it measures crowded bands, not which instrument hides which."],
   balance: ["Frequency Balance & Spectrum", "Purple: the song's average spectrum in twelfth-octave bands; blue: the moment at the playhead; grey: the reference song, turned to the same loudness. The table gives each band's share of the song's energy. Tilt is a straight line through 100 Hz–10 kHz: 0 dB per octave means equal energy in every octave (like pink noise); lower numbers mean darker. No genre curves are built in: compare with a real song under Reference Comparison."],
@@ -3260,6 +3275,8 @@ $("#hMore").onclick = () => { if (st.id && songs[st.id]) songMenu(st.id); };
 // the tools, one tap from the home screen: Now Playing opens on that tool
 $("#homeTools").querySelectorAll("button").forEach(b => b.onclick = () => {
   const t = b.dataset.tool;
+  if (t === "ab") { abPress(); return; }
+  if (t === "abset") { abMenu(); return; }
   if (t === "lyrics") {
     // the lyrics full screen (Listen), unfolded and in view: the sung line lights up there; a song without
     // lyrics says so and offers Edit to paste them (the button used to only scroll the Music page, unnoticed)
@@ -3280,8 +3297,6 @@ $("#cutLoop").onclick = () => { if (st.a === null || st.b === null) return; st.l
 $("#cutFmt").onclick = () => {
   const items = [];
   for (const o of $("#fmt").querySelectorAll("option")) {
-  if (t === "ab") { abPress(); return; }
-  if (t === "abset") { abMenu(); return; }
     const [k, n] = o.value.split("-"), why = saveReason("keep", { kind: k, n: +n });
     if (why && !why.startsWith("Mark")) continue;                                // above the file's own quality
     const sz = copySize("keep", o.value);

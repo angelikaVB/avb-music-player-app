@@ -245,7 +245,7 @@
         <div class="sections" id="sections"></div>
 
         <!-- the song measured (insight-worker.js): one full-width panel each, in this order; Loudness and Notes live here too -->
-        <nav class="chips ijump" id="iJump"><button data-p="eq">EQ</button><button data-p="summary">Summary</button><button data-p="clarity">Clarity</button><button data-p="balance">Balance</button><button data-p="punch">Punch</button><button data-p="loud">Loudness</button><button data-p="spectro">Spectro</button><button data-p="stereo">Stereo</button><button data-p="compare">Compare</button><button data-p="marks">Notes</button></nav>
+        <nav class="chips ijump" id="iJump"><button data-p="eq">EQ</button><button data-p="summary">Summary</button><button data-p="meta">Meta</button><button data-p="clarity">Clarity</button><button data-p="balance">Balance</button><button data-p="punch">Punch</button><button data-p="loud">Loudness</button><button data-p="spectro">Spectro</button><button data-p="stereo">Stereo</button><button data-p="compare">Compare</button><button data-p="marks">Notes</button></nav>
         <div class="faint istatus" id="iStatus"></div>
         <details class="ipanel" id="ip-eq" open><summary><span class="ipico"></span><b>EQ</b><button class="iq" data-help="eq">?</button></summary><div class="ipbody">
         <div class="row">
@@ -271,6 +271,7 @@
         <div class="row"><label>Balance</label><input type="range" id="balance" min="-100" max="100" value="0"><span class="val" id="balanceV">Center</span></div>
         </div></details>
         <details class="ipanel" id="ip-summary" open><summary><span class="ipico"></span><b>Audio Truth Summary</b><button class="iq" data-help="summary">?</button></summary><div class="ipbody" id="ipSummary"></div></details>
+        <details class="ipanel" id="ip-meta" open><summary><span class="ipico"></span><b>File Metadata</b><button class="iq" data-help="meta">?</button></summary><div class="ipbody" id="ipMeta"></div></details>
         <details class="ipanel" id="ip-clarity" open><summary><span class="ipico"></span><b>Clarity &amp; Masking</b><button class="iq" data-help="clarity">?</button></summary><div class="ipbody"><canvas class="ican" id="ipClarityC"></canvas><div id="ipClarity"></div></div></details>
         <details class="ipanel" id="ip-balance" open><summary><span class="ipico"></span><b>Frequency Balance &amp; Spectrum</b><button class="iq" data-help="balance">?</button></summary><div class="ipbody"><canvas class="ican tall" id="ipSpecC"></canvas><div id="ipBalance"></div></div></details>
         <details class="ipanel" id="ip-punch" open><summary><span class="ipico"></span><b>Punch &amp; Transients</b><button class="iq" data-help="punch">?</button></summary><div class="ipbody"><canvas class="ican" id="ipPunchC"></canvas><div id="ipPunch"></div></div></details>
