@@ -1,7 +1,7 @@
 {
- "code": 143,
- "name": "13.3",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.3.apk",
- "sha256": "6f4698b8743b5fd2d8e6ed0e86bd304cbaaef6a911394eb6c43d1203a6f49e03",
- "notes": "Cut: Start and End can be set in either order, each on its own, and typed in (1:05.5 or 65.5)."
+ "code": 144,
+ "name": "13.4",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.4.apk",
+ "sha256": "40b58afd6a23615818012d93e4098bf24c2858b463da7e25471fad3efd4b98e4",
+ "notes": "The date each song was last saved now shows after its size in the list."
 }

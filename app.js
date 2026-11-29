@@ -27,7 +27,7 @@ const lib = {
 };
 const save = k => kvSet(k, lib[k]);
 let songs = {};
-for (const s of await songsAll()) songs[s.id] = { id: s.id, name: s.name, size: s.size, type: s.type, added: s.added, kind: s.kind || "app", duration: s.duration };
+for (const s of await songsAll()) songs[s.id] = { id: s.id, name: s.name, size: s.size, type: s.type, added: s.added, modified: s.modified, kind: s.kind || "app", duration: s.duration };
 const isRecording = id => !!songs[id] && songs[id].kind === "recording";
 if (lib.queue.some(isRecording)) { const cur = lib.queue[lib.index]; lib.queue = lib.queue.filter(id => !isRecording(id)); lib.index = lib.queue.indexOf(cur); save("queue"); save("index"); }
 
@@ -357,6 +357,8 @@ function coverFor(name) {
 }
 // a MIDI file is a few KB: small files say KB, not "0.0 MB"
 function sizeText(b) { return b < 1e5 ? `${Math.max(1, Math.round(b / 1e3))} KB` : `${(b / 1e6).toFixed(1)} MB`; }
+// the day a file was last saved: "Nov 28" this year, "Nov 28, 2025" before (the user, 2026-11-29: date after the size)
+function dayText(t) { const d = new Date(t); return d.toLocaleDateString("en-US", d.getFullYear() === new Date().getFullYear() ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }); }
 const fmtOf = n => (n.split(".").pop() || "").toUpperCase();
 function bitsOf(rec) {
   // only WAV/AIFF/FLAC headers say their depth; others are compressed
@@ -1638,8 +1640,8 @@ async function addFiles(files, playNow = false) {
         // a copy of the bytes, not the picker's handle: a handle can stop being readable later
         const blob = new Blob([await f.arrayBuffer()], { type: f.type || "" });
         const bits = await sniffBits(blob, f.name);
-        await tx("songs", "readwrite", s => s.put({ id, name: f.name, size: f.size, type: f.type, added: Date.now(), blob, bits }));
-        songs[id] = { id, name: f.name, size: f.size, type: f.type, added: Date.now(), bits };
+        await tx("songs", "readwrite", s => s.put({ id, name: f.name, size: f.size, type: f.type, added: Date.now(), modified: f.lastModified || 0, blob, bits }));
+        songs[id] = { id, name: f.name, size: f.size, type: f.type, added: Date.now(), modified: f.lastModified || 0, bits };
       }
       ids.push(id);
     } catch (err) {
@@ -1663,6 +1665,7 @@ function subLine(s) {
   if (s.artist && !/unknown/i.test(s.artist)) bits.push(esc(s.artist));
   if (s.duration) bits.push(fmtTime(s.duration));
   if (s.size > 0) bits.push(sizeText(s.size));
+  if (s.modified || s.added) bits.push(dayText(s.modified || s.added));   // last saved (phone: modified, else added)
   return `<span class="ft ft-${kind}">${esc(f)}</span>` + bits.join(" · ");   // no folder: the user does not want "Download" anywhere
 }
 function emptyText() {
@@ -3778,7 +3781,7 @@ function phoneEntries(json, kind, prefix) {
   for (const m of JSON.parse(json || "[]")) {
     const id = prefix + m.id;
     songs[id] = { id, name: m.name, title: m.title, artist: m.artist, album: m.album, duration: m.duration / 1000, size: m.size,
-                  type: m.mime, url: m.url, folder: m.folder, kind, added: m.added };
+                  type: m.mime, url: m.url, folder: m.folder, kind, added: m.added, modified: m.modified };
     out.push(id);
   }
   return out;
