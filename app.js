@@ -21,11 +21,12 @@ const songGet = id => new Promise((ok, no) => { const t = db.transaction("songs"
 
 const lib = {
   queue: await kvGet("queue", []), index: await kvGet("index", -1), favorites: await kvGet("favorites", []),
-  recent: await kvGet("recent", []), playlists: await kvGet("playlists", []), notes: await kvGet("notes", {}), lyrics: await kvGet("lyrics", {}), eq: await kvGet("eq", null), lyrH: await kvGet("lyrH", 300), lyrFold: await kvGet("lyrFold", false), mkOpen: await kvGet("mkOpen", true), mkCat: await kvGet("mkCat", "idea"), recInput: await kvGet("recInput", ""), recFmt: await kvGet("recFmt", { sr: 48000, bits: 24 }), shuffle: await kvGet("shuffle", false), mono: false,
+  recent: await kvGet("recent", []), playlists: await kvGet("playlists", []), notes: await kvGet("notes", {}), lyrics: await kvGet("lyrics", {}), trans: await kvGet("trans", {}), trTimes: await kvGet("trTimes", false), eq: await kvGet("eq", null), lyrH: await kvGet("lyrH", 300), lyrFold: await kvGet("lyrFold", false), mkOpen: await kvGet("mkOpen", true), mkCat: await kvGet("mkCat", "idea"), recInput: await kvGet("recInput", ""), recFmt: await kvGet("recFmt", { sr: 48000, bits: 24 }), shuffle: await kvGet("shuffle", false), mono: false,
   balance: await kvGet("balance", 0), fix: await kvGet("fix", {}), marks: await kvGet("marks", {}), hidden: await kvGet("hidden", []), change: await kvGet("change", {}), playLog: await kvGet("playLog", []), stopLog: await kvGet("stopLog", []), seenVersion: await kvGet("seenVersion", ""), sort: await kvGet("sort", "default"), mmOffered: await kvGet("mmOffered", false), renamed: await kvGet("renamed", {}),
   repeat: await kvGet("repeat", "off"), volume: await kvGet("volume", 1), keepVoice: await kvGet("keepVoice", true),
 };
 const save = k => kvSet(k, lib[k]);
+let trOpen = false, trJob = null, trWorker = null, trSaveT = 0;   // Transcribe (its code is after the recording section)
 let songs = {};
 for (const s of await songsAll()) songs[s.id] = { id: s.id, name: s.name, size: s.size, type: s.type, added: s.added, modified: s.modified, kind: s.kind || "app", duration: s.duration };
 const isRecording = id => !!songs[id] && songs[id].kind === "recording";
@@ -202,7 +203,7 @@ async function loadSong(id, autoplay = true) {
   st.id = id; st.name = rec.name; st.playing = false; st.pos = 0; st.a = st.b = null; st.loopOn = false; st.bpmScale = 1; st.changed = false;
   st.music = null; st.sections = []; st.peaks = null; st.loud = null; st.checks = null; st.tags = null; st.view = { a: 0, b: 1 }; st.vzoom = 1;
   st.analysed = false; st.meta = null; insReset();
-  ab.on = false; abShow();
+  ab.on = false; abShow(); trShow();
   send({ cmd: "unload" }); send({ cmd: "loop", loop: null });
   $("#title").textContent = rec.name.replace(/\.[^.]+$/, "");
   $("#npArtist").textContent = songs[id] && songs[id].artist && !/^<unknown>$/i.test(songs[id].artist) ? songs[id].artist : "";
@@ -2727,6 +2728,123 @@ function ask(title, text, value, yes = "Save", no = "Cancel", withInput = true) 
 }
 const confirmBox = (title, text, yes, no = "Cancel") => ask(title, text, "", yes, no, false);
 
+// ---------------------------------------------------------------- Transcribe
+// The words in a song or a recording, written down on this phone or computer itself (transcribe-worker.js);
+// the user, 2026-11-30: "add a transcriber? to transcribe audio into text and to be able to save and send".
+// Kept per song in lib.trans[id] = { segs: [{ t0, t1, text }], text (the lines as edited), at, secs, how, part }.
+const trClock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const trStrip = l => l.replace(/^\d+:\d{2}\s+/, "");
+const trName = id => `${String(songs[id] ? songs[id].name : st.name || "Song").replace(/\.[a-z0-9]{2,4}$/i, "")} - words.txt`;
+function trShown(text, segs) {                                     // the lines, with each one's start in front when Times is on
+  const lines = text.split("\n");
+  return lib.trTimes ? lines.map((l, i) => segs[i] && l.trim() ? `${trClock(segs[i].t0)}  ${l}` : l).join("\n") : text;
+}
+function trShow() {
+  const bar = $("#trBar"); if (!bar) return;
+  $("#trChip").classList.toggle("on", trOpen);
+  bar.hidden = !trOpen || $("#homeTools").hidden;
+  if (bar.hidden) return;
+  const j = trJob, mine = !!j && j.id === st.id, rec = lib.trans[st.id], ta = $("#trText");
+  let status;
+  if (mine) {
+    const run = trClock((Date.now() - j.t0) / 1000);
+    status = j.stage === "model" ? (j.total && j.loaded >= j.total ? `Starting the reader · ${run}` : `Fetching ${Math.round((j.loaded || 0) / 1e6)} of ${Math.round((j.total || 566e6) / 1e6)} MB (once) · ${run}`)
+      : j.stage === "text" ? `Transcribing ${trClock(j.at || 0)} of ${trClock(j.dur)} · ${run}`
+      : j.stage === "stopping" ? `Stopping · ${run}` : `Reading the song · ${run}`;
+    ta.value = (j.segs || []).map(s => (lib.trTimes ? trClock(s.t0) + "  " : "") + s.text).join("\n");
+    ta.scrollTop = ta.scrollHeight;
+  } else if (rec) {
+    status = `${rec.segs.length} line${rec.segs.length === 1 ? "" : "s"}${rec.part ? " (stopped part way)" : ""} · ${new Date(rec.at).toLocaleDateString()}`;
+    if (document.activeElement !== ta) ta.value = trShown(rec.text, rec.segs);
+  } else {
+    status = j ? `Busy with “${j.name}”` : "Not transcribed yet";
+    ta.value = "";
+  }
+  const words = mine ? !!(j.segs && j.segs.length) : !!rec, done = !mine && !!rec;   // the box comes with the first words,
+  ta.hidden = !words; $(".trfoot").hidden = !done;                                       // what to do with them once done
+  for (const id of ["#trCopy", "#trSave", "#trSend"]) $(id).hidden = !done;
+  $("#trStatus").textContent = status;
+  ta.readOnly = mine || !rec;
+  $("#trGo").textContent = mine ? "Stop" : rec ? "Again" : "Transcribe";
+  $("#trGo").disabled = !!j && !mine;
+  const none = mine || !rec;
+  $("#trCopy").disabled = $("#trSave").disabled = $("#trSend").disabled = $("#trLyr").disabled = none;
+  $("#trTimes").checked = !!lib.trTimes;
+}
+async function trRun() {
+  if (trJob) { if (trJob.id === st.id) trStop(); return; }
+  if (!st.buffer) { toast("Load a song first"); return; }
+  if (lib.trans[st.id] && !await confirmBox("Transcribe again", "The words written down before, with any changes made to them, are replaced.", "Again")) return;
+  const id = st.id, buf = st.buffer;
+  trJob = { id, name: String(songs[id] ? songs[id].name : st.name || ""), segs: [], t0: Date.now(), stage: "prep", dur: buf.duration };
+  trJob.tick = setInterval(trShow, 1000); trShow();
+  try {
+    const n = Math.ceil(buf.duration * 16000);                       // the reader hears 16 kHz, one channel
+    const off = new OfflineAudioContext(1, n, 16000);
+    const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+    const a = (await off.startRendering()).getChannelData(0);
+    if (!trJob || trJob.id !== id) return;
+    if (!trWorker) trWorker = new Worker("transcribe-worker.js", { type: "module" });
+    trWorker.onmessage = e => trMsg(e.data);
+    trWorker.onerror = e => trEnd(null, e.message || "the reader stopped");
+    trWorker.postMessage({ cmd: "run", audio: a }, [a.buffer]);
+  } catch (err) { trEnd(null, err && err.message || String(err)); }
+}
+function trMsg(m) {
+  const j = trJob; if (!j) return;
+  if (m.error) { trEnd(null, m.error); return; }
+  if (m.done) { trEnd(m.segments, null, m); return; }
+  if (j.stage === "stopping") return;
+  if (m.stage === "model") { j.stage = "model"; j.loaded = m.loaded; j.total = m.total; }
+  else if (m.stage === "text") { j.stage = "text"; j.at = m.at; j.segs = m.segments; }
+  trShow();
+}
+function trEnd(segs, err, m) {
+  const j = trJob; trJob = null; if (!j) return;
+  clearInterval(j.tick);
+  const secs = Math.round((Date.now() - j.t0) / 1000);
+  if (segs && segs.length) {
+    lib.trans[j.id] = { segs, text: segs.map(s => s.text).join("\n"), at: Date.now(), secs, how: m && m.how, part: !!(m && m.stopped) };
+    save("trans");
+    toast(m && m.stopped ? "Stopped: the words so far are kept" : `Transcribed in ${trClock(secs)}${j.id === st.id ? "" : `: “${j.name}”`}`);
+  } else if (err) toast("Could not transcribe: " + err, 6000);
+  else toast(m && m.stopped ? "Stopped" : "No words were heard in this song");
+  trShow();
+}
+function trStop() {
+  const j = trJob; if (!j) return;
+  if (j.stage === "text") { j.stage = "stopping"; trWorker.postMessage({ cmd: "stop" }); trShow(); return; }
+  if (trWorker) { trWorker.terminate(); trWorker = null; }        // still fetching or starting: nothing written yet
+  trEnd(null, null, { stopped: true });
+}
+const trOut = () => $("#trText").value.replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+$("#trGo").onclick = trRun;
+$("#trClose").onclick = () => { trOpen = false; trShow(); };
+$("#trHelp").onclick = () => ask("Transcribe", "Writes down the words sung or spoken in this song or recording, on this phone or computer itself: nothing is sent anywhere. The first time, it fetches the reader (Whisper large-v3-turbo, 566 MB) once - Wi-Fi is best; after that it works without the internet. It reads the song as the file is, not with your tempo or pitch change. Stop keeps the words found so far. The words can be corrected in the box. Times puts each line's start in front of it. Copy, Save (a .txt file in Downloads) and Send (to any app) take the box as it is. Use as lyrics makes the lines this song's lyrics, each lit up when it is sung.", "", "OK", "", false);
+$("#trText").oninput = () => {
+  const rec = lib.trans[st.id]; if (!rec || trJob && trJob.id === st.id) return;
+  rec.text = $("#trText").value.replace(/\r/g, "").split("\n").map(trStrip).join("\n");
+  clearTimeout(trSaveT); trSaveT = setTimeout(() => save("trans"), 600);
+};
+$("#trTimes").onchange = () => { lib.trTimes = $("#trTimes").checked; save("trTimes"); trShow(); };
+$("#trCopy").onclick = () => copyText(trOut()).then(ok => toast(ok ? "Copied" : "Could not copy"));
+$("#trSave").onclick = async () => {
+  const name = trName(st.id), blob = new Blob([trOut()], { type: "text/plain" });
+  try {
+    if (ANDROID) { await androidSave(blob, name); toast(`Saved “${name}” in Downloads`); }
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+  } catch (err) { toast("Not saved: " + (err && err.message || err)); }
+};
+$("#trSend").onclick = () => deliverShare(new Blob([trOut()], { type: "text/plain" }), trName(st.id));
+$("#trLyr").onclick = async () => {
+  const rec = lib.trans[st.id]; if (!rec) return;
+  const has = lib.lyrics[st.id] || (lyr && lyr.id === st.id && lyr.text.trim());
+  if (has && !await confirmBox("Use as lyrics", "This song already has lyrics. Put the transcribed words in their place?", "Replace")) return;
+  const lrc = rec.text.split("\n").map((l, i) => rec.segs[i] && l.trim() ? `[${lrcTime(rec.segs[i].t0)}]${l}` : l).join("\n");
+  lib.lyrics[st.id] = lrc; save("lyrics"); showLyrics(lrc, "mine", st.id);
+  toast("These are now the song's lyrics, each line lit up when it is sung");
+};
+
 // ---------------------------------------------------------------- recording
 // The microphone (or a USB interface the phone treats as its input) -> raw
 // PCM through an AudioWorklet -> a 24-bit WAV in the app, into the queue.
@@ -3198,6 +3316,7 @@ function placeWave() {
   if (inListen) { if (LYR.el.previousSibling !== LYR.anchor) LYR.anchor.after(LYR.el); }
   else if (LYR.el.parentElement !== $("#homeLyrics")) $("#homeLyrics").appendChild(LYR.el);
   $("#homeLyrics").hidden = !show || inListen;
+  trShow();
   // Markers & Notes: the last panel of Info while Tools is open (the user, 2026-11-01), under the transport in Listen
   for (const [el, anchor] of MKS) {
     if (inStudio) { if (el.parentElement !== $("#ipMarks")) $("#notes").before(el); }
@@ -3299,6 +3418,7 @@ $("#homeTools").querySelectorAll("button").forEach(b => b.onclick = () => {
   const t = b.dataset.tool;
   if (t === "ab") { abPress(); return; }
   if (t === "abset") { abMenu(); return; }
+  if (t === "words") { trOpen = !trOpen; trShow(); if (trOpen) requestAnimationFrame(() => $("#trBar").scrollIntoView({ block: "nearest", behavior: "smooth" })); return; }
   if (t === "lyrics") {
     // the lyrics full screen (Listen), unfolded and in view: the sung line lights up there; a song without
     // lyrics says so and offers Edit to paste them (the button used to only scroll the Music page, unnoticed)

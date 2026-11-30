@@ -64,9 +64,21 @@
     <button data-tool="intel">Info</button>
     <button data-tool="save">Save copy</button>
     <button data-tool="lyrics" id="lyrChip">Lyrics</button>
+    <button data-tool="words" id="trChip">Transcribe</button>
     <button data-tool="ab" id="abChip" title="A/B: switch between this song and another at the same moment (key B)">A/B</button>
     <button data-tool="abset" id="abSet" hidden></button>
   </nav>
+  <section class="trbar" id="trBar" hidden>
+    <div class="trhead"><span class="trst" id="trStatus"></span><button class="iq" id="trHelp">?</button><button class="rst" id="trClose" title="Close">✕</button></div>
+    <textarea id="trText" spellcheck="false" placeholder="The words appear here, line by line, as they are heard."></textarea>
+    <div class="trrow">
+      <button class="cutbtn keep" id="trGo">Transcribe</button>
+      <button class="cutbtn" id="trCopy">Copy</button>
+      <button class="cutbtn" id="trSave">Save</button>
+      <button class="cutbtn" id="trSend">Send</button>
+    </div>
+    <div class="trfoot"><label><input type="checkbox" id="trTimes"> Times</label><button class="textbtn" id="trLyr">Use as lyrics</button></div>
+  </section>
   <section class="homelyrics" id="homeLyrics" hidden></section>
 
   <section class="hero" id="hero" hidden>

@@ -1,7 +1,7 @@
 {
- "code": 144,
- "name": "13.4",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.4.apk",
- "sha256": "40b58afd6a23615818012d93e4098bf24c2858b463da7e25471fad3efd4b98e4",
- "notes": "The date each song was last saved now shows after its size in the list."
+ "code": 146,
+ "name": "13.6",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.6.apk",
+ "sha256": "a942d08ff87ffbae2d16e56afef43590cb5990d65d516dd41331bea82c7ec0e8",
+ "notes": "Transcribe: the words in a song or recording written down on the phone itself, then copied, saved, sent or made the song's timed lyrics."
 }

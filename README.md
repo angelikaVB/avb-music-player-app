@@ -31,6 +31,13 @@ Downloads; never above the file's own depth; names say only what changed.
 Notes per song, favourites, playlists, recent.  **Record** (Library page):
 the microphone, or a USB audio interface the phone uses as its input, into
 a 24-bit WAV that joins the queue; level meter, clip warning, running clock.
+**Transcribe** (tool row under the song): the words sung or spoken, written
+down on the phone or computer itself (Whisper large-v3-turbo through
+transformers.js 4.3.2, `transcribe-worker.js`; the program comes from
+jsDelivr and the 566 MB reader from Hugging Face, once, and are kept).  WebGPU where there is one, else the
+processor on several cores (the phone's pages are cross-origin isolated for
+that).  Timed lines, editable; Times, Copy, Save (.txt in Downloads), Send,
+Use as lyrics (timed).
 
 Not yet: FLAC/MP3 copies, Mix Compare, spectrogram.
 

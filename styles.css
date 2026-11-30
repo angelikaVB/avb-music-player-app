@@ -646,6 +646,21 @@ body.hasmini .snack { bottom: calc(76px + env(safe-area-inset-bottom)); }
 .cutfoot { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
 .cutfoot .status { font-size: 12.5px; color: var(--text3); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hometools { margin: 0 -16px 4px; padding: 0 16px; }
+/* Transcribe: a status line, the words (editable), then what to do with them - no frame around it */
+.trbar { margin: 2px 0 12px; }
+.trhead { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+.trst { flex: 1; min-width: 0; color: var(--text2); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#trBar .iq { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 1px solid #4B4A85; background: transparent; color: #C9C6F0; font-weight: 700; font-size: 13px; padding: 0; }
+#trBar .rst { margin-left: 0; }
+#trText { display: block; width: 100%; box-sizing: border-box; min-height: 96px; height: 32vh; resize: vertical; margin: 2px 0 8px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.14); background: rgba(0,0,0,.28); color: #F3F1FF; font: inherit; font-size: 14.5px; line-height: 1.45; }
+#trText:focus { outline: none; border-color: #FF7A1A; }
+#trText::placeholder { color: rgba(255,255,255,.3); }
+.trrow { display: flex; gap: 6px; }
+.trrow .cutbtn { min-width: 0; height: 40px; padding: 0 4px; font-size: 13px; }
+.trfoot { display: flex; align-items: center; gap: 16px; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--text2); }
+.trfoot label { display: flex; align-items: center; gap: 6px; }
+.trfoot .textbtn:disabled, .trfoot input:disabled { opacity: .4; }
+#homeTools [data-tool="words"] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2.5' width='6' height='11' rx='3'/%3E%3Cpath d='M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21'/%3E%3C/svg%3E"); }
 .hometools button { background: rgba(255,255,255,.06); color: var(--text2); font-size: 13px; padding: 7px 13px; }
 /* the heart in each row: outline, or saturated red when it is a favourite */
 .list li .fav { width: 30px; height: 30px; border: 0; background: none; padding: 0; flex: none; display: flex; align-items: center; justify-content: center; margin: 0 -4px 0 -4px; }
