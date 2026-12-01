@@ -1,7 +1,7 @@
 {
- "code": 156,
- "name": "14.6",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.6.apk",
- "sha256": "93d5c9f29ce93b0edf9c77d424f99dd4404f145bf75858482ae7b49d944d367e",
- "notes": "Info is back as the first button under the song and opens right there; Newest and Select are no longer bold"
+ "code": 157,
+ "name": "14.7",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.7.apk",
+ "sha256": "d790c9a8154be817a7e38d98d79247e877ce1e091e05fac2cab7dd26e7545375",
+ "notes": "Shorter rows under the waveform: more of the song list fits on the screen"
 }

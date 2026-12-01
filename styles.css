@@ -1281,3 +1281,19 @@ body.searching #homeInfo { display: none !important; }
    the button opens Info in place below; no heading of its own */
 #homeInfo > summary { display: none !important; }
 #homeInfo { margin-top: 0; }
+
+/* Shorter rows from the transport down to the song count (the user, 2026-12-01, a phone screenshot: "make these
+   heights a little more compact so they dont eat so much space vertically") */
+#homeTransport { margin-bottom: 4px !important; min-height: 0 !important; height: auto !important; }
+#homeTransport .hbtn.gloss { height: 30px !important; }
+#homeTransport .hbtn.hplay.gloss { height: 34px !important; }
+#homeTransport .hbtn.hmode, #homeTransport .hbtn.hcut { height: 30px !important; }
+.homemix { padding: 0 !important; margin: 0 0 4px !important; }
+#homeTools { margin-bottom: 2px !important; }
+#homeTools button { height: 28px; padding-top: 0 !important; padding-bottom: 0 !important; }
+#homeInfo:not([open]) { margin: 0 !important; }
+#homeInfo[open] { margin: 2px 0 6px !important; }
+#views { margin-bottom: 2px !important; height: auto !important; padding-top: 0 !important; padding-bottom: 0 !important; align-items: center; }
+#views > button, #listTabs > button { height: 30px; padding-top: 0 !important; padding-bottom: 0 !important; }
+.countrow { margin: 2px 0 0 !important; min-height: 0 !important; }
+.countrow .textbtn { padding-top: 2px !important; padding-bottom: 2px !important; }
