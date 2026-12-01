@@ -1,7 +1,7 @@
 {
- "code": 154,
- "name": "14.4",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.4.apk",
- "sha256": "e6123d1fcdc3be3cbbc3b476c9a897f2c23003e7322fc83327984259d1d5adaa",
- "notes": "Info is on the Music page: tap the Info heading under the tools to open it in place"
+ "code": 155,
+ "name": "14.5",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.5.apk",
+ "sha256": "147b0526c7e5954fbdd4f329cec5ec78e7d4f749c2ac725a105afb85a0c2fc0d",
+ "notes": "No bold text on the Music page"
 }

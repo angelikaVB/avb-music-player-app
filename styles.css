@@ -1262,3 +1262,12 @@ body.scrolled .topbar { box-shadow: 0 1px 0 #2A2960, 0 8px 16px rgba(0,0,0,.45);
 .homeinfo > summary::after { content: "▾"; color: var(--text3); font-size: 13px; }
 .homeinfo[open] > summary::after { content: "▴"; }
 body.searching #homeInfo { display: none !important; }
+
+/* No bold on the Music page's headings and buttons (the user, 2026-12-01: "Info lyrics save... make all nonbold"):
+   the tools (Save, Lyrics, Transcribe), the Info and Lyrics headings and their buttons, Info's section headings and
+   buttons, the tempo/key line, the Cut and Transcribe bars. */
+#homeTools button, #homeInfo > summary, .lyrhead h3, .lyrhead button, .lyrhead .textbtn,
+#tab-intel summary, #tab-intel summary b, #tab-intel button, #iJump button,
+.homemix .bpmchip, .homemix #keyResult, .homemix .ghost,
+#trBar button, #trBar .trst, .trfoot, #cutBar button, #cutBar input,
+#tab-intel #stats *, #tab-intel .bpm, #tab-intel .key, #tab-intel .cap { font-weight: 400 !important; }
