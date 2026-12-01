@@ -1,7 +1,7 @@
 {
- "code": 148,
- "name": "13.8",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.8.apk",
- "sha256": "7136431b422b2d7a4b982bcf438e141be7e44e682590c33c304632d5c1043d6b",
- "notes": "Transcribe no longer leaves the phone stuck: the reader is let go the moment it is done (it held 0.6-0.8 GB); the next press loads it back from the phone in about half a minute"
+ "code": 149,
+ "name": "13.9",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.9.apk",
+ "sha256": "af71e99c0b6f42f7adae0ee6a4bac1ce9122fcd0d324977e38946e55ede82469",
+ "notes": "Song lists: the artist now comes last, after length, size and date"
 }

@@ -1660,13 +1660,14 @@ async function addFiles(files, playNow = false) {
 let view = ANDROID ? "phone" : "queue", listName = "";
 let phoneIds = [], recordingIds = [], phoneState = ANDROID ? "loading" : "web";
 function subLine(s) {
-  // the format as a colored tag (WAV blue, MP3 pink …), then artist, length, size
+  // the format as a colored tag (WAV blue, MP3 pink …), then length, size, date, and the artist last
+  // (the user, 2026-12-01: "make angelika von brock appear after all other stats" - a long name hid the rest)
   const f = fmtOf(s.name), kind = { MID: "midi", MIDI: "midi", KAR: "midi", RMI: "midi", CAF: "aif", AU: "aif", WAV: "wav", MP3: "mp3", FLAC: "flac", M4A: "m4a", AAC: "m4a", MP4: "m4a", OGG: "ogg", OPUS: "ogg", AIFF: "aif", AIF: "aif", AIFC: "aif" }[f] || "other";
   const bits = [];
-  if (s.artist && !/unknown/i.test(s.artist)) bits.push(esc(s.artist));
   if (s.duration) bits.push(fmtTime(s.duration));
   if (s.size > 0) bits.push(sizeText(s.size));
   if (s.modified || s.added) bits.push(dayText(s.modified || s.added));   // last saved (phone: modified, else added)
+  if (s.artist && !/unknown/i.test(s.artist)) bits.push(esc(s.artist));
   return `<span class="ft ft-${kind}">${esc(f)}</span>` + bits.join(" · ");   // no folder: the user does not want "Download" anywhere
 }
 function emptyText() {
@@ -3264,9 +3265,9 @@ function fillHomeSub() {
   const s0 = songs[st.id], f = fmtOf(s0.name), sp = +$("#speed").value, b = effBpm();
   const kind = { MID: "midi", MIDI: "midi", KAR: "midi", RMI: "midi", CAF: "aif", AU: "aif", WAV: "wav", MP3: "mp3", FLAC: "flac", M4A: "m4a", AAC: "m4a", MP4: "m4a", OGG: "ogg", OPUS: "ogg", AIFF: "aif", AIF: "aif", AIFC: "aif" }[f] || "other";
   const artist = $("#npArtist").textContent || (s0.artist && !/unknown/i.test(s0.artist) ? s0.artist : "");
-  const parts = [artist && esc(artist), fmtTime(st.duration || s0.duration || 0),
+  const parts = [fmtTime(st.duration || s0.duration || 0),
     b ? `<b class="hbpm${sp !== 100 ? " moved" : ""}">${(b * sp / 100).toFixed(1)} BPM</b>` : "",
-    s0.size > 0 ? sizeText(s0.size) : ""].filter(Boolean);
+    s0.size > 0 ? sizeText(s0.size) : "", artist && esc(artist)].filter(Boolean);   // the artist last (2026-12-01)
   $("#hSub").innerHTML = `<span class="ft ft-${kind}">${esc(f)}</span>` + parts.join(" · ");
 }
 // a name too long for its line slowly runs to its end and back, so the whole name can be read
@@ -3302,7 +3303,7 @@ function updateMini() {
   fillHomeSub();
   $("#miniSub").textContent = $("#npArtist").textContent || (isRecording(st.id) ? "Recording" : (st.info && st.info.fmt) || "");
   const dur = st.duration || songs[st.id].duration || 0, fmt = (st.info && st.info.fmt) || fmtOf(songs[st.id].name);
-  $("#miniSub").textContent = !st.buffer ? (st.loadErr || "Loading…") : [$("#npArtist").textContent, fmt, dur ? fmtTime(dur) : ""].filter(Boolean).join(" · ");
+  $("#miniSub").textContent = !st.buffer ? (st.loadErr || "Loading…") : [fmt, dur ? fmtTime(dur) : "", $("#npArtist").textContent].filter(Boolean).join(" · ");   // the artist last (2026-12-01)
   $("#mini").classList.toggle("loading", !st.buffer && !st.loadErr);
   setMiniPlay(st.playing);
 }
