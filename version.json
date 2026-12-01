@@ -1,7 +1,7 @@
 {
- "code": 146,
- "name": "13.6",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.6.apk",
- "sha256": "a942d08ff87ffbae2d16e56afef43590cb5990d65d516dd41331bea82c7ec0e8",
- "notes": "Transcribe: the words in a song or recording written down on the phone itself, then copied, saved, sent or made the song's timed lyrics."
+ "code": 147,
+ "name": "13.7",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.7.apk",
+ "sha256": "cfd607db54d72f891e8350e1f0a5209c46953d05201314ebcfe0eb44d951d283",
+ "notes": "Transcribe a part: set a Start and End with the scissors (tap or type the times), then Transcribe the part - only those lines are redone, the rest kept"
 }

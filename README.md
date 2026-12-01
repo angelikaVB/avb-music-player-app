@@ -37,7 +37,8 @@ transformers.js 4.3.2, `transcribe-worker.js`; the program comes from
 jsDelivr and the 566 MB reader from Hugging Face, once, and are kept).  WebGPU where there is one, else the
 processor on several cores (the phone's pages are cross-origin isolated for
 that).  Timed lines, editable; Times, Copy, Save (.txt in Downloads), Send,
-Use as lyrics (timed).
+Use as lyrics (timed).  With a Start and End set (the scissors) or the A and B
+marks, only that part is read, its lines put in among the others by time.
 
 Not yet: FLAC/MP3 copies, Mix Compare, spectrogram.
 

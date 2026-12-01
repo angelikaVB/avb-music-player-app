@@ -542,7 +542,7 @@ function syncMarkers() {
   updateCut();
   const active = st.loopOn && st.a !== null && st.b !== null;
   send({ cmd: "loop", loop: active ? [Math.round(st.a * st.sr), Math.round(st.b * st.sr)] : null });
-  drawWave(); refreshSave();
+  drawWave(); refreshSave(); trShow();                               // Transcribe offers the part when both are set
 }
 function markButton(which) {
   if (!st.buffer) return;
@@ -2754,7 +2754,7 @@ function trShow() {
     ta.value = (j.segs || []).map(s => (lib.trTimes ? trClock(s.t0) + "  " : "") + s.text).join("\n");
     ta.scrollTop = ta.scrollHeight;
   } else if (rec) {
-    status = `${rec.segs.length} line${rec.segs.length === 1 ? "" : "s"}${rec.part ? " (stopped part way)" : ""} · ${new Date(rec.at).toLocaleDateString()}`;
+    status = `${rec.segs.length} line${rec.segs.length === 1 ? "" : "s"}${rec.part ? " (part of the song)" : ""} · ${new Date(rec.at).toLocaleDateString()}`;
     if (document.activeElement !== ta) ta.value = trShown(rec.text, rec.segs);
   } else {
     status = j ? `Busy with “${j.name}”` : "Not transcribed yet";
@@ -2765,23 +2765,30 @@ function trShow() {
   for (const id of ["#trCopy", "#trSave", "#trSend"]) $(id).hidden = !done;
   $("#trStatus").textContent = status;
   ta.readOnly = mine || !rec;
-  $("#trGo").textContent = mine ? "Stop" : rec ? "Again" : "Transcribe";
+  $("#trGo").textContent = mine ? "Stop" : trRange() ? "Transcribe the part" : rec ? "Again" : "Transcribe";
   $("#trGo").disabled = !!j && !mine;
   const none = mine || !rec;
   $("#trCopy").disabled = $("#trSave").disabled = $("#trSend").disabled = $("#trLyr").disabled = none;
   $("#trTimes").checked = !!lib.trTimes;
 }
+// From A to B (the user, 2026-11-30: "Can i do transcription from moment a to songs moment b"): with both of the
+// player's A and B marks set, only that stretch is read; its lines go in among the song's other lines by time,
+// replacing only those that start between A and B - so a song can be done a part at a time.
+const trRange = () => st.buffer && st.a !== null && st.b !== null && st.b - st.a >= 1 ? [Math.max(0, st.a), Math.min(st.buffer.duration, st.b)] : null;
 async function trRun() {
   if (trJob) { if (trJob.id === st.id) trStop(); return; }
   if (!st.buffer) { toast("Load a song first"); return; }
-  if (lib.trans[st.id] && !await confirmBox("Transcribe again", "The words written down before, with any changes made to them, are replaced.", "Again")) return;
-  const id = st.id, buf = st.buffer;
-  trJob = { id, name: String(songs[id] ? songs[id].name : st.name || ""), segs: [], t0: Date.now(), stage: "prep", dur: buf.duration };
+  const range = trRange(), old = lib.trans[st.id];
+  if (old && (range ? old.segs.some(s => s.t0 >= range[0] && s.t0 < range[1]) : true) && !await confirmBox("Transcribe again",
+    range ? `The lines from ${trClock(range[0])} to ${trClock(range[1])}, with any changes made to them, are replaced. The rest are kept.`
+      : "The words written down before, with any changes made to them, are replaced.", range ? "Replace" : "Again")) return;
+  const id = st.id, buf = st.buffer, from = range ? range[0] : 0, to = range ? range[1] : buf.duration;
+  trJob = { id, name: String(songs[id] ? songs[id].name : st.name || ""), segs: [], t0: Date.now(), stage: "prep", dur: to, from, range: !!range };
   trJob.tick = setInterval(trShow, 1000); trShow();
   try {
-    const n = Math.ceil(buf.duration * 16000);                       // the reader hears 16 kHz, one channel
+    const n = Math.ceil((to - from) * 16000);                        // the reader hears 16 kHz, one channel
     const off = new OfflineAudioContext(1, n, 16000);
-    const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+    const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start(0, from, to - from);
     const a = (await off.startRendering()).getChannelData(0);
     if (!trJob || trJob.id !== id) return;
     if (!trWorker) trWorker = new Worker("transcribe-worker.js", { type: "module" });
@@ -2793,18 +2800,28 @@ async function trRun() {
 function trMsg(m) {
   const j = trJob; if (!j) return;
   if (m.error) { trEnd(null, m.error); return; }
-  if (m.done) { trEnd(m.segments, null, m); return; }
+  const shift = a => (a || []).map(s => ({ t0: +(s.t0 + j.from).toFixed(2), t1: +(s.t1 + j.from).toFixed(2), text: s.text }));   // to song time
+  if (m.done) { trEnd(shift(m.segments), null, m); return; }
   if (j.stage === "stopping") return;
   if (m.stage === "model") { j.stage = "model"; j.loaded = m.loaded; j.total = m.total; }
-  else if (m.stage === "text") { j.stage = "text"; j.at = m.at; j.segs = m.segments; }
+  else if (m.stage === "text") { j.stage = "text"; j.at = m.at + j.from; j.segs = shift(m.segments); }
   trShow();
 }
 function trEnd(segs, err, m) {
   const j = trJob; trJob = null; if (!j) return;
   clearInterval(j.tick);
   const secs = Math.round((Date.now() - j.t0) / 1000);
-  if (segs && segs.length) {
-    lib.trans[j.id] = { segs, text: segs.map(s => s.text).join("\n"), at: Date.now(), secs, how: m && m.how, part: !!(m && m.stopped) };
+  const old = lib.trans[j.id];
+  if (segs && segs.length && j.range && old) {                      // A to B: in among the lines kept from before, by time
+    const lines = old.text.split("\n");
+    const pairs = old.segs.map((s, i) => [s, lines[i] != null ? lines[i] : s.text]).filter(([s]) => s.t0 < j.from || s.t0 >= j.dur)
+      .concat(segs.map(s => [s, s.text])).sort((x, y) => x[0].t0 - y[0].t0);
+    const extra = lines.slice(old.segs.length).filter(l => l.trim());  // lines typed in below the timed ones
+    lib.trans[j.id] = { segs: pairs.map(p => p[0]), text: pairs.map(p => p[1]).concat(extra).join("\n"), at: Date.now(), secs, how: m && m.how, part: !!(old.part || m && m.stopped) };
+    save("trans");
+    toast(m && m.stopped ? "Stopped: the words so far are kept" : `${trClock(j.from)} to ${trClock(j.dur)} transcribed in ${trClock(secs)}`);
+  } else if (segs && segs.length) {
+    lib.trans[j.id] = { segs, text: segs.map(s => s.text).join("\n"), at: Date.now(), secs, how: m && m.how, part: !!(j.range || m && m.stopped) };
     save("trans");
     toast(m && m.stopped ? "Stopped: the words so far are kept" : `Transcribed in ${trClock(secs)}${j.id === st.id ? "" : `: “${j.name}”`}`);
   } else if (err) toast("Could not transcribe: " + err, 6000);
@@ -2820,7 +2837,7 @@ function trStop() {
 const trOut = () => $("#trText").value.replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim() + "\n";
 $("#trGo").onclick = trRun;
 $("#trClose").onclick = () => { trOpen = false; trShow(); };
-$("#trHelp").onclick = () => ask("Transcribe", "Writes down the words sung or spoken in this song or recording, on this phone or computer itself: nothing is sent anywhere. The first time, it fetches the reader (Whisper large-v3-turbo, 566 MB) once - Wi-Fi is best; after that it works without the internet. It reads the song as the file is, not with your tempo or pitch change. Stop keeps the words found so far. The words can be corrected in the box. Times puts each line's start in front of it. Copy, Save (a .txt file in Downloads) and Send (to any app) take the box as it is. Use as lyrics makes the lines this song's lyrics, each lit up when it is sung.", "", "OK", "", false);
+$("#trHelp").onclick = () => ask("Transcribe", "Writes down the words sung or spoken in this song or recording, on this phone or computer itself: nothing is sent anywhere. The first time, it fetches the reader (Whisper large-v3-turbo, 566 MB) once - Wi-Fi is best; after that it works without the internet. It reads the song as the file is, not with your tempo or pitch change. With a Start and an End set (the scissors; or the A and B marks), it reads only that part and puts its lines in among the song's others by time (replacing only lines that start inside it), so a song can be done a part at a time. Stop keeps the words found so far. The words can be corrected in the box. Times puts each line's start in front of it. Copy, Save (a .txt file in Downloads) and Send (to any app) take the box as it is. Use as lyrics makes the lines this song's lyrics, each lit up when it is sung.", "", "OK", "", false);
 $("#trText").oninput = () => {
   const rec = lib.trans[st.id]; if (!rec || trJob && trJob.id === st.id) return;
   rec.text = $("#trText").value.replace(/\r/g, "").split("\n").map(trStrip).join("\n");
