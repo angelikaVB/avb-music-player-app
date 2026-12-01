@@ -1277,7 +1277,7 @@ $("#tab-intel").querySelectorAll(".ipanel").forEach(d => {
 });
 function ipJump(p) {
   const d = $("#ip-" + p); if (!d) return; d.open = true;
-  if (infoHome()) scrollBy(0, d.getBoundingClientRect().top - 120);
+  if (infoHome()) scrollBy(0, d.getBoundingClientRect().top - (document.body.classList.contains("frozen") ? $("#homeTransport").getBoundingClientRect().bottom + 8 : 120));
   else { const sc = $("#npScroll"); sc.scrollTop += d.getBoundingClientRect().top - sc.getBoundingClientRect().top - 64; }
   requestAnimationFrame(() => insDraw(true));
 }
@@ -3367,7 +3367,7 @@ function placeWave() {
     if (inStudio) { if (el.previousSibling !== anchor) anchor.after(el); }
     else if (el.parentElement !== $("#homeMix")) $("#homeMix").appendChild(el);
   }
-  requestAnimationFrame(drawWave);
+  requestAnimationFrame(drawWave); requestAnimationFrame(freezeTops);
 }
 function setNpMode(m) {
   npMode = m;
@@ -3383,6 +3383,22 @@ function openNP(mode) {
 }
 function closeNP() { $("#np").hidden = true; $("#np").classList.remove("onetool"); document.body.classList.remove("npopen"); updateMini(); placeWave(); }
 $("#npClose").onclick = closeNP;
+// Freeze (the user, 2026-12-01, a phone screenshot with the song line, waveform and buttons bracketed: "Make it
+// possible to freeze this portion of screen, and unfreeze"): the pin beside the heart keeps the song's line, its
+// waveform and the play buttons under the top bar while the rest scrolls beneath; tap it again to let them go.
+function freezeTops() {                                          // (a list inside: placeWave can call this before the code below has run)
+  const on = document.body.classList.contains("frozen");
+  const tb = document.querySelector(".topbar"); let y = tb ? tb.offsetHeight : 0;
+  for (const s of ["#homeTitle", "#homeWave", "#homeTransport"]) { const el = $(s); el.style.top = on ? y + "px" : ""; if (on && !el.hidden) y += el.offsetHeight; }
+}
+function freezeSet(on) {
+  document.body.classList.toggle("frozen", on); $("#hFreeze").classList.toggle("on", on);
+  try { localStorage.setItem("frozen", on ? "1" : "0"); } catch (_) { }
+  requestAnimationFrame(freezeTops);
+}
+$("#hFreeze").onclick = () => { freezeSet(!document.body.classList.contains("frozen")); toast(document.body.classList.contains("frozen") ? "Frozen: the song and its buttons stay at the top" : "Unfrozen"); };
+addEventListener("resize", freezeTops);
+{ let f = false; try { f = localStorage.getItem("frozen") === "1"; } catch (_) { } freezeSet(f); }
 // the song in the bottom bar opens the Music page with Info open, as the Info button does (the user, 2026-12-01:
 // "When i click at song at bottom the same screen as that when i click info should pop up")
 $("#mini").onclick = e => {
@@ -3396,7 +3412,8 @@ $("#mini").onclick = e => {
 };
 // the tempo/key line just under the fixed top bar, Info below it (as the Info button shows it)
 function infoToTop() {
-  const tb = document.querySelector(".topbar"), bar = tb ? tb.getBoundingClientRect().bottom : 0;
+  const tb = document.querySelector(".topbar");                 // under the top bar, or under the frozen song when frozen
+  const bar = document.body.classList.contains("frozen") && !$("#homeTransport").hidden ? $("#homeTransport").getBoundingClientRect().bottom : tb ? tb.getBoundingClientRect().bottom : 0;
   window.scrollTo({ top: Math.max(0, $("#homeMix").getBoundingClientRect().top + scrollY - bar - 4), behavior: "smooth" });
 }
 // drag along the bottom player's progress line to move forward or back; the song jumps on release

@@ -1306,3 +1306,12 @@ body.searching #homeInfo { display: none !important; }
 #ip-eq .ipbody > .row:first-child .ghost { padding-left: 7px !important; padding-right: 7px !important; }
 /* Lock also holds the band sliders under the curve: a swipe that starts on one scrolls the page */
 #ip-eq.eqlocked #eqEdit input[type=range] { pointer-events: none; opacity: .75; }
+
+/* Freeze (2026-12-01): the song's line, waveform and play buttons stay under the top bar; solid behind them so the
+   list scrolls out of sight beneath; their gaps become padding so nothing shows through */
+body.frozen #homeTitle, body.frozen #homeWave, body.frozen #homeTransport { position: sticky; z-index: 4; background: #0B0B20; }
+body.frozen #homeTitle { margin: 0 -16px !important; padding: 2px 16px 6px; }
+body.frozen #homeWave { margin: 0 -16px !important; padding: 4px 16px 10px; }
+body.frozen #homeTransport { margin: 0 -16px 4px !important; padding: 0 16px 6px; box-shadow: 0 6px 10px -6px rgba(0,0,0,.6); }
+#hFreeze { color: var(--text3); }
+#hFreeze.on { color: #E8C373; }
