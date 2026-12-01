@@ -1,7 +1,7 @@
 {
- "code": 150,
- "name": "14.0",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.0.apk",
- "sha256": "a7f2330004eb17642e3a6bfa236e1f88f26ce69ab5965aac040885502062a879",
- "notes": "Tempo and pitch now sit on one line, without the words Tempo and Pitch"
+ "code": 151,
+ "name": "14.1",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.1.apk",
+ "sha256": "d2cc1f1bf62ff5300f33b885e8bf4fb47ecc9ec33b4a560bdc43881d8a473ce8",
+ "notes": "Tools under the song on one line (Info, Save, Lyrics, Transcribe); A/B moved into Info; no more color square beside the song; the title is no longer bold"
 }

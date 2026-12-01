@@ -1226,3 +1226,18 @@ body.scrolled .topbar { box-shadow: 0 1px 0 #2A2960, 0 8px 16px rgba(0,0,0,.45);
 .homemix .rst:not(.on) { display: none !important; }
 .homemix .bpmchip, .homemix #keyResult { width: auto !important; padding-left: 5px !important; padding-right: 5px !important; }
 .homemix .pmpair { gap: 4px; }
+
+/* A/B in Info (2026-12-01): after Set key; gold while B plays, its B name shrinks to fit */
+.fixrow #abSet { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fixrow #abChip.on { color: #2A1A04; background: linear-gradient(180deg, #FBE29A 0%, #EEC25A 50%, #D5A049 100%); }
+/* the tools under the song on one line (Info, Save, Lyrics, Transcribe) */
+#homeTools { flex-wrap: nowrap; }
+#homeTools button { padding-left: 7px; padding-right: 7px; white-space: nowrap; flex: none; }
+
+/* No made-up cover squares (the user, 2026-12-01, a Now Playing screenshot: "Delete useless square throughout. Unbold
+   title so more can fit"): the generated color square beside the song is gone everywhere - the song's own picture
+   (inside the file, or the phone's album art) still shows; the recent songs are their names alone. */
+.nphead .cover:not(.art) { display: none !important; }
+#recentTiles .tile .art { display: none !important; }
+#recentTiles .tile { width: auto !important; max-width: 160px; }
+.nphead .title, .np .nphead .hrow #title { font-weight: 500 !important; letter-spacing: 0 !important; }

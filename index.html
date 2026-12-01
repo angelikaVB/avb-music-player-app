@@ -62,11 +62,9 @@
   <section class="homemix" id="homeMix" hidden></section>
   <nav class="chips hometools" id="homeTools" hidden>
     <button data-tool="intel">Info</button>
-    <button data-tool="save">Save copy</button>
+    <button data-tool="save">Save</button>
     <button data-tool="lyrics" id="lyrChip">Lyrics</button>
     <button data-tool="words" id="trChip">Transcribe</button>
-    <button data-tool="ab" id="abChip" title="A/B: switch between this song and another at the same moment (key B)">A/B</button>
-    <button data-tool="abset" id="abSet" hidden></button>
   </nav>
   <section class="trbar" id="trBar" hidden>
     <div class="trhead"><span class="trst" id="trStatus"></span><button class="iq" id="trHelp">?</button><button class="rst" id="trClose" title="Close">✕</button></div>
@@ -253,6 +251,8 @@
           <button class="ghost tap" id="tapBtn">Tap tempo</button>
           <button class="ghost" id="bpmEdit">Type BPM</button>
           <button class="ghost" id="keyEdit">Set key</button>
+          <!-- A/B lives in Info, on this line (the user, 2026-12-01: "move a b into info ... save space") -->
+          <button class="ghost" id="abChip" title="A/B: switch between this song and another at the same moment (key B)">A/B</button><button class="ghost" id="abSet" hidden></button>
           <button class="ghost" id="fixReset" hidden>Use the detected values</button>
         </div>
         <div class="grid" id="stats"></div>

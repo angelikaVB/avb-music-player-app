@@ -3436,10 +3436,9 @@ $("#hCut").onclick = () => cutMode ? closeCut() : openCut();
 $("#hHeart").onclick = () => { if (!st.id) return; const on = !lib.favorites.includes(st.id); toggleFav(st.id); toast(on ? "Added to Favorites" : "Removed from Favorites"); };
 $("#hMore").onclick = () => { if (st.id && songs[st.id]) songMenu(st.id); };
 // the tools, one tap from the home screen: Now Playing opens on that tool
+$("#abChip").onclick = () => abPress(); $("#abSet").onclick = () => abMenu();   // A/B: in Info since 2026-12-01
 $("#homeTools").querySelectorAll("button").forEach(b => b.onclick = () => {
   const t = b.dataset.tool;
-  if (t === "ab") { abPress(); return; }
-  if (t === "abset") { abMenu(); return; }
   if (t === "words") { trOpen = !trOpen; trShow(); if (trOpen) requestAnimationFrame(() => $("#trBar").scrollIntoView({ block: "nearest", behavior: "smooth" })); return; }
   if (t === "lyrics") {
     // the lyrics full screen (Listen), unfolded and in view: the sung line lights up there; a song without
