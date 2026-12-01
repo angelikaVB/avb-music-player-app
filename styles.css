@@ -1241,3 +1241,8 @@ body.scrolled .topbar { box-shadow: 0 1px 0 #2A2960, 0 8px 16px rgba(0,0,0,.45);
 #recentTiles .tile .art { display: none !important; }
 #recentTiles .tile { width: auto !important; max-width: 160px; }
 .nphead .title, .np .nphead .hrow #title { font-weight: 500 !important; letter-spacing: 0 !important; }
+
+/* The song's name smaller and not bold, so more of it fits (the user, 2026-12-01: "Make title smaller, unbold so
+   more of it can fit in") - on the Music page and in the mini player. */
+.hometitle .htname, .hometitle .htname.mqhost .mq { font-size: 16px !important; font-weight: 400 !important; letter-spacing: 0 !important; }
+#miniTitle, #miniTitle .mq { font-weight: 500 !important; letter-spacing: 0 !important; }
