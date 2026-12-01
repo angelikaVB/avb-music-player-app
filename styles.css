@@ -1223,7 +1223,6 @@ body.scrolled .topbar { box-shadow: 0 1px 0 #2A2960, 0 8px 16px rgba(0,0,0,.45);
 .homemix #rowTempo, .homemix #rowKey { flex: none; padding: 0 !important; border: 0 !important; gap: 4px !important; flex-wrap: nowrap; }
 .homemix #rowChange { flex: 1 0 100%; }
 .homemix .row > label, .homemix #semis { display: none !important; }
-.homemix .rst:not(.on) { display: none !important; }
 .homemix .bpmchip, .homemix #keyResult { width: auto !important; padding-left: 5px !important; padding-right: 5px !important; }
 .homemix .pmpair { gap: 4px; }
 
@@ -1246,3 +1245,12 @@ body.scrolled .topbar { box-shadow: 0 1px 0 #2A2960, 0 8px 16px rgba(0,0,0,.45);
    more of it can fit in") - on the Music page and in the mini player. */
 .hometitle .htname, .hometitle .htname.mqhost .mq { font-size: 16px !important; font-weight: 400 !important; letter-spacing: 0 !important; }
 #miniTitle, #miniTitle .mq { font-weight: 500 !important; letter-spacing: 0 !important; }
+
+/* Tempo and key resets always there, the line's text smaller so all of it fits on one line (the user, 2026-12-01:
+   "Need reset buttons for bmp and key. Make font smaller") */
+.homemix .ghost, .homemix #rowTempo .ghost, .homemix #rowKey .ghost { min-width: 26px !important; width: 26px; height: 28px !important; padding: 0 !important; font-size: 15px !important; }
+.homemix .bpmchip, .homemix #keyResult:not(:empty) { font-size: 12px !important; height: 28px !important; padding-left: 5px !important; padding-right: 5px !important; }
+.homemix .rst { width: 26px !important; height: 28px !important; }
+.homemix .rst svg { width: 15px; height: 15px; }
+.homemix #rowTempo, .homemix #rowKey { gap: 3px !important; }
+.homemix .pmpair { gap: 3px; }

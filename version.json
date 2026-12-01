@@ -1,7 +1,7 @@
 {
- "code": 152,
- "name": "14.2",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.2.apk",
- "sha256": "0c54e935b62f25d8e0dc79595b2e51f52ddc9de564d392a53386398eb6f4fb5b",
- "notes": "The song's name is smaller and not bold, so more of it fits"
+ "code": 153,
+ "name": "14.3",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.3.apk",
+ "sha256": "e21ca289e091dee753159cca8a63e79e8d772971360ef9d5fec56ab145e45177",
+ "notes": "Tempo and key have their reset buttons back, on one line with smaller text"
 }
