@@ -1254,3 +1254,11 @@ body.scrolled .topbar { box-shadow: 0 1px 0 #2A2960, 0 8px 16px rgba(0,0,0,.45);
 .homemix .rst svg { width: 15px; height: 15px; }
 .homemix #rowTempo, .homemix #rowKey { gap: 3px !important; }
 .homemix .pmpair { gap: 3px; }
+
+/* Info on the Music page (2026-12-01): a heading that opens in place, no frame */
+.homeinfo { margin: 4px 0 8px; }
+.homeinfo > summary { list-style: none; cursor: default; font-weight: 700; font-size: 15px; color: var(--text2); padding: 6px 0; display: flex; align-items: center; gap: 6px; border-top: 1px solid rgba(255,255,255,.08); }
+.homeinfo > summary::-webkit-details-marker { display: none; }
+.homeinfo > summary::after { content: "▾"; color: var(--text3); font-size: 13px; }
+.homeinfo[open] > summary::after { content: "▴"; }
+body.searching #homeInfo { display: none !important; }

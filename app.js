@@ -924,7 +924,8 @@ function drawLoud() {
 const INS_V = 1;
 let insWorker = null, insFor = null, insRef = null, insDrawn = -1, insAt = 0;
 const insKey = () => `ins${INS_V}:${st.id}:${Math.round(st.duration * 10)}`;
-const infoShown = () => !$("#np").hidden && npMode === "studio" && $("#tab-intel").classList.contains("on");
+const infoHome = () => $("#np").hidden && !$("#homeInfo").hidden && $("#homeInfo").open && $("#tab-intel").parentElement === $("#homeInfoBody");   // on the Music page
+const infoShown = () => infoHome() || !$("#np").hidden && npMode === "studio" && $("#tab-intel").classList.contains("on");
 const ipOpen = p => { const d = $("#ip-" + p); return !!d && d.open; };
 const eqShown = () => infoShown() && ipOpen("eq");
 const onScreen = el => { const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
@@ -1276,7 +1277,8 @@ $("#tab-intel").querySelectorAll(".ipanel").forEach(d => {
 });
 function ipJump(p) {
   const d = $("#ip-" + p); if (!d) return; d.open = true;
-  const sc = $("#npScroll"); sc.scrollTop += d.getBoundingClientRect().top - sc.getBoundingClientRect().top - 64;
+  if (infoHome()) scrollBy(0, d.getBoundingClientRect().top - 120);
+  else { const sc = $("#npScroll"); sc.scrollTop += d.getBoundingClientRect().top - sc.getBoundingClientRect().top - 64; }
   requestAnimationFrame(() => insDraw(true));
 }
 $("#iJump").querySelectorAll("button").forEach(b => b.onclick = () => ipJump(b.dataset.p));
@@ -1288,6 +1290,9 @@ for (const [id, left] of [["#ipSpecgram", IL], ["#ipClarityC", IL], ["#ipPunchC"
   $(id).addEventListener("click", e => { if (!st.buffer) return; const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left; if (x < left) return; seek((x - left) / (r.width - left) * st.duration); insDraw(true); });
 }
 let insScrollQ = false;
+{ const hi = $("#homeInfo"); try { hi.open = localStorage.getItem("homeInfoOpen") === "1"; } catch (_) { }   // closed until opened, then as left
+  hi.addEventListener("toggle", () => { try { localStorage.setItem("homeInfoOpen", hi.open ? "1" : "0"); } catch (_) { } if (hi.open) requestAnimationFrame(() => { fillEqEdit(); drawEq(); insDraw(true); }); }); }
+addEventListener("scroll", () => { if (insScrollQ || !infoHome()) return; insScrollQ = true; requestAnimationFrame(() => { insScrollQ = false; insDraw(true); }); }, { passive: true });
 $("#npScroll").addEventListener("scroll", () => { if (insScrollQ || !infoShown()) return; insScrollQ = true; requestAnimationFrame(() => { insScrollQ = false; insDraw(true); }); }, { passive: true });
 
 // ---------------------------------------------------------------- save a copy
@@ -3321,6 +3326,7 @@ function setMiniPlay(on) {
 let npMode = "listen";
 // one waveform (with pinch zoom, seek, A/B, flags): on the home screen, or in Studio while that is open
 // the Tempo and Key rows live under the home waveform, and go back into Studio's Tempo & Key while it is open
+const INFO_AT = (() => { const a = document.createComment("tab-intel"); $("#tab-intel").before(a); return a; })();
 const MIX_ROWS = ["rowTempo", "rowKey", "rowChange"].map(id => { const el = $("#" + id), a = document.createComment(id); el.before(a); return [el, a]; });
 const MKS = ["mkBar", "mkPanel"].map(id => { const el = $("#" + id), a = document.createComment(id); el.before(a); return [el, a]; });
 const LYR = (() => { const el = $("#tab-lyrics"), anchor = document.createComment("lyrics"); el.before(anchor); return { el, anchor }; })();
@@ -3344,6 +3350,11 @@ function placeWave() {
     if (inStudio) { if (el.parentElement !== $("#ipMarks")) $("#notes").before(el); }
     else if (el.previousSibling !== anchor) anchor.after(el);
   }
+  // Info: on the Music page under the lyrics (2026-12-01), back in its tab while the tools screen is open
+  { const ti = $("#tab-intel"), home = show && !inStudio;
+    $("#homeInfo").hidden = !home;
+    if (home && ti.parentElement !== $("#homeInfoBody")) { $("#homeInfoBody").appendChild(ti); ti.classList.add("on"); requestAnimationFrame(() => { if (infoShown()) { fillEqEdit(); drawEq(); insDraw(true); } }); }
+    else if (!home && ti.parentElement === $("#homeInfoBody")) { INFO_AT.after(ti); ti.classList.toggle("on", !!$("#tools").querySelector('button.on[data-tab="intel"]')); } }
   for (const [el, anchor] of MIX_ROWS) {
     if (inStudio) { if (el.previousSibling !== anchor) anchor.after(el); }
     else if (el.parentElement !== $("#homeMix")) $("#homeMix").appendChild(el);
