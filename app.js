@@ -21,7 +21,7 @@ const songGet = id => new Promise((ok, no) => { const t = db.transaction("songs"
 
 const lib = {
   queue: await kvGet("queue", []), index: await kvGet("index", -1), favorites: await kvGet("favorites", []),
-  recent: await kvGet("recent", []), playlists: await kvGet("playlists", []), notes: await kvGet("notes", {}), lyrics: await kvGet("lyrics", {}), trans: await kvGet("trans", {}), trTimes: await kvGet("trTimes", false), eq: await kvGet("eq", null), lyrH: await kvGet("lyrH", 300), lyrFold: await kvGet("lyrFold", false), mkOpen: await kvGet("mkOpen", true), mkCat: await kvGet("mkCat", "idea"), recInput: await kvGet("recInput", ""), recFmt: await kvGet("recFmt", { sr: 48000, bits: 24 }), shuffle: await kvGet("shuffle", false), mono: false,
+  recent: await kvGet("recent", []), playlists: await kvGet("playlists", []), notes: await kvGet("notes", {}), lyrics: await kvGet("lyrics", {}), trans: await kvGet("trans", {}), trTimes: await kvGet("trTimes", false), trHave: await kvGet("trHave", false), eq: await kvGet("eq", null), lyrH: await kvGet("lyrH", 300), lyrFold: await kvGet("lyrFold", false), mkOpen: await kvGet("mkOpen", true), mkCat: await kvGet("mkCat", "idea"), recInput: await kvGet("recInput", ""), recFmt: await kvGet("recFmt", { sr: 48000, bits: 24 }), shuffle: await kvGet("shuffle", false), mono: false,
   balance: await kvGet("balance", 0), fix: await kvGet("fix", {}), marks: await kvGet("marks", {}), hidden: await kvGet("hidden", []), change: await kvGet("change", {}), playLog: await kvGet("playLog", []), stopLog: await kvGet("stopLog", []), seenVersion: await kvGet("seenVersion", ""), sort: await kvGet("sort", "default"), mmOffered: await kvGet("mmOffered", false), renamed: await kvGet("renamed", {}),
   repeat: await kvGet("repeat", "off"), volume: await kvGet("volume", 1), keepVoice: await kvGet("keepVoice", true),
 };
@@ -2748,7 +2748,8 @@ function trShow() {
   let status;
   if (mine) {
     const run = trClock((Date.now() - j.t0) / 1000);
-    status = j.stage === "model" ? (j.total && j.loaded >= j.total ? `Starting the reader · ${run}` : `Fetching ${Math.round((j.loaded || 0) / 1e6)} of ${Math.round((j.total || 566e6) / 1e6)} MB (once) · ${run}`)
+    status = j.stage === "model" ? (j.total && j.loaded >= j.total ? `Starting the reader · ${run}` : lib.trHave ? `Loading the reader ${Math.round(100 * (j.loaded || 0) / (j.total || 566e6))}% · ${run}`   // from the phone's own copy
+      : `Fetching ${Math.round((j.loaded || 0) / 1e6)} of ${Math.round((j.total || 566e6) / 1e6)} MB (once) · ${run}`)
       : j.stage === "text" ? `Transcribing ${trClock(j.at || 0)} of ${trClock(j.dur)} · ${run}`
       : j.stage === "stopping" ? `Stopping · ${run}` : `Reading the song · ${run}`;
     ta.value = (j.segs || []).map(s => (lib.trTimes ? trClock(s.t0) + "  " : "") + s.text).join("\n");
@@ -2804,12 +2805,15 @@ function trMsg(m) {
   if (m.done) { trEnd(shift(m.segments), null, m); return; }
   if (j.stage === "stopping") return;
   if (m.stage === "model") { j.stage = "model"; j.loaded = m.loaded; j.total = m.total; }
-  else if (m.stage === "text") { j.stage = "text"; j.at = m.at + j.from; j.segs = shift(m.segments); }
+  else if (m.stage === "text") { if (!lib.trHave) { lib.trHave = true; save("trHave"); } j.stage = "text"; j.at = m.at + j.from; j.segs = shift(m.segments); }
   trShow();
 }
 function trEnd(segs, err, m) {
   const j = trJob; trJob = null; if (!j) return;
   clearInterval(j.tick);
+  // the reader holds 0.6-0.8 GB while loaded: let it go the moment it is done (the user, 2026-12-01: after
+  // transcribing the phone was "just stuck on this page"); the next press reads it back from the phone's own copy
+  if (trWorker) { trWorker.terminate(); trWorker = null; }
   const secs = Math.round((Date.now() - j.t0) / 1000);
   const old = lib.trans[j.id];
   if (segs && segs.length && j.range && old) {                      // A to B: in among the lines kept from before, by time

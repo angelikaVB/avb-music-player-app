@@ -1,7 +1,7 @@
 {
- "code": 147,
- "name": "13.7",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.7.apk",
- "sha256": "cfd607db54d72f891e8350e1f0a5209c46953d05201314ebcfe0eb44d951d283",
- "notes": "Transcribe a part: set a Start and End with the scissors (tap or type the times), then Transcribe the part - only those lines are redone, the rest kept"
+ "code": 148,
+ "name": "13.8",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.8.apk",
+ "sha256": "7136431b422b2d7a4b982bcf438e141be7e44e682590c33c304632d5c1043d6b",
+ "notes": "Transcribe no longer leaves the phone stuck: the reader is let go the moment it is done (it held 0.6-0.8 GB); the next press loads it back from the phone in about half a minute"
 }
