@@ -3383,7 +3383,22 @@ function openNP(mode) {
 }
 function closeNP() { $("#np").hidden = true; $("#np").classList.remove("onetool"); document.body.classList.remove("npopen"); updateMini(); placeWave(); }
 $("#npClose").onclick = closeNP;
-$("#mini").onclick = e => { if (e.target.closest(".minibtn")) return; openNP("listen"); };
+// the song in the bottom bar opens the Music page with Info open, as the Info button does (the user, 2026-12-01:
+// "When i click at song at bottom the same screen as that when i click info should pop up")
+$("#mini").onclick = e => {
+  if (e.target.closest(".minibtn")) return;
+  if ($("#page-recs").classList.contains("on")) showPage("music");
+  if (cutMode) closeCut();
+  if ($("#filter").value) { $("#filter").value = ""; $("#filter").oninput(); $("#filter").blur(); }   // searching hides the song's tools
+  closeDrill();
+  const hi = $("#homeInfo"); if (!hi.open) hi.open = true; $("#infoChip").classList.add("on");
+  requestAnimationFrame(infoToTop);
+};
+// the tempo/key line just under the fixed top bar, Info below it (as the Info button shows it)
+function infoToTop() {
+  const tb = document.querySelector(".topbar"), bar = tb ? tb.getBoundingClientRect().bottom : 0;
+  window.scrollTo({ top: Math.max(0, $("#homeMix").getBoundingClientRect().top + scrollY - bar - 4), behavior: "smooth" });
+}
 // drag along the bottom player's progress line to move forward or back; the song jumps on release
 var miniSeeking = false;
 (function miniSeek() {
@@ -3460,7 +3475,7 @@ $("#homeTools").querySelectorAll("button").forEach(b => b.onclick = () => {
   const t = b.dataset.tool;
   if (t === "intel") {                     // Info opens in place on the Music page, from its button in this row (2026-12-01)
     const hi = $("#homeInfo"); hi.open = !hi.open; b.classList.toggle("on", hi.open);
-    if (hi.open) requestAnimationFrame(() => b.scrollIntoView({ block: "start", behavior: "smooth" })); return;
+    if (hi.open) requestAnimationFrame(infoToTop); return;
   }
   if (t === "words") { trOpen = !trOpen; trShow(); if (trOpen) requestAnimationFrame(() => $("#trBar").scrollIntoView({ block: "nearest", behavior: "smooth" })); return; }
   if (t === "lyrics") {
