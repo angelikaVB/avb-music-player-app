@@ -3992,6 +3992,10 @@ window.avbBack = () => {
   if (sel.where) { selEnd(); return true; }
   if (!$("#np").hidden && !rec) { closeNP(); return true; }
   if (!$("#installHint").hidden) { $("#installHint").hidden = true; return true; }
+  // Info or Transcribe open on the Music page: Back closes it and returns to the top (the user, 2026-12-01: "Clicking
+  // on go back at bottom should also take me back (to main page in this case)")
+  if (!$("#homeInfo").hidden && $("#homeInfo").open) { $("#homeInfo").open = false; window.scrollTo({ top: 0 }); return true; }
+  if (trOpen && !$("#trBar").hidden) { trOpen = false; trShow(); window.scrollTo({ top: 0 }); return true; }
   if ($("#page-recs").classList.contains("on")) { showPage("music"); return true; }
   if (cutMode) { closeCut(); return true; }
   if ($("#filter").value) { $("#filter").value = ""; $("#filter").oninput(); $("#filter").blur(); return true; }

@@ -1,7 +1,7 @@
 {
- "code": 158,
- "name": "14.8",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.8.apk",
- "sha256": "5c5b909e51be7f335ec2d56ee78881b4f36fad1e9854c97e1650243260a19d80",
- "notes": "EQ Lock: a tick beside On keeps swipes over the curve and its sliders from changing the EQ; untick it (or press Draw) to edit"
+ "code": 159,
+ "name": "14.9",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.9.apk",
+ "sha256": "01a09a2969b1c0ab9c77dfdcbacb17275ec450432aab825d5ca3327405f0ae8f",
+ "notes": "The phone's Back key closes Info or Transcribe and takes you back to the top of the Music page"
 }
