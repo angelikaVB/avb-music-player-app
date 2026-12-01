@@ -2616,10 +2616,17 @@ function eqWire() {
     eqChanged(true);
   };
   // draw mode: trace a line with the finger, the bands follow it
-  $("#eqDraw").onclick = () => { eqDrawMode = !eqDrawMode; $("#eqDraw").classList.toggle("on", eqDrawMode); if (eqDrawMode) toast("Draw a line across the curve: left is bass, right is treble"); };
+  $("#eqDraw").onclick = () => { if (!eqDrawMode && $("#eqLock").checked) { $("#eqLock").checked = false; $("#eqLock").onchange(); }   // Draw unlocks
+    eqDrawMode = !eqDrawMode; $("#eqDraw").classList.toggle("on", eqDrawMode); if (eqDrawMode) toast("Draw a line across the curve: left is bass, right is treble"); };
   // drag the dots on the curve
   const cv = $("#eqCurve"); let dragging = null;
+  // Lock (the user, 2026-12-01: "add check box so ill have to uncheck it first to be able to mess with curves?
+  // Otherwise any swipe down the page results in accidently messing curves"): ticked each time the app opens;
+  // while ticked the curve ignores touches and a swipe over it scrolls the page
+  const eqLockSet = () => { const on = $("#eqLock").checked; cv.classList.toggle("locked", on); $("#ip-eq").classList.toggle("eqlocked", on); };
+  $("#eqLock").onchange = eqLockSet; eqLockSet();
   cv.addEventListener("pointerdown", e => {
+    if ($("#eqLock").checked) return;
     if (eqDrawMode) {
       const r = cv.getBoundingClientRect(); eqStroke = [{ x: e.clientX - r.left, y: e.clientY - r.top }];
       try { cv.setPointerCapture(e.pointerId); } catch (_) { } return;

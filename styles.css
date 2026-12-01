@@ -1297,3 +1297,12 @@ body.searching #homeInfo { display: none !important; }
 #views > button, #listTabs > button { height: 30px; padding-top: 0 !important; padding-bottom: 0 !important; }
 .countrow { margin: 2px 0 0 !important; min-height: 0 !important; }
 .countrow .textbtn { padding-top: 2px !important; padding-bottom: 2px !important; }
+
+/* EQ Lock (2026-12-01): a locked curve lets the finger scroll the page */
+#eqCurve.locked { touch-action: pan-y; }
+#ip-eq .ipbody > .row:first-child .check { white-space: nowrap; flex: none; }
+#ip-eq .ipbody > .row:first-child .check.eqon { min-width: 0 !important; width: auto !important; gap: 4px; }
+#ip-eq .ipbody > .row:first-child #eqPreset { flex: 1 1 60px; min-width: 60px; }
+#ip-eq .ipbody > .row:first-child .ghost { padding-left: 7px !important; padding-right: 7px !important; }
+/* Lock also holds the band sliders under the curve: a swipe that starts on one scrolls the page */
+#ip-eq.eqlocked #eqEdit input[type=range] { pointer-events: none; opacity: .75; }

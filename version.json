@@ -1,7 +1,7 @@
 {
- "code": 157,
- "name": "14.7",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.7.apk",
- "sha256": "d790c9a8154be817a7e38d98d79247e877ce1e091e05fac2cab7dd26e7545375",
- "notes": "Shorter rows under the waveform: more of the song list fits on the screen"
+ "code": 158,
+ "name": "14.8",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.8.apk",
+ "sha256": "5c5b909e51be7f335ec2d56ee78881b4f36fad1e9854c97e1650243260a19d80",
+ "notes": "EQ Lock: a tick beside On keeps swipes over the curve and its sliders from changing the EQ; untick it (or press Draw) to edit"
 }
