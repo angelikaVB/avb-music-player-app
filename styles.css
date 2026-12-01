@@ -1214,3 +1214,15 @@ body.scrolled .topbar { box-shadow: 0 1px 0 #2A2960, 0 8px 16px rgba(0,0,0,.45);
 #ip-eq #eqPreset { width: auto; min-width: 0; flex: 0 1 auto; }
 #ip-eq .eqon { white-space: nowrap; flex: none; }
 #ip-eq .eqedit { background: none; border: 0; border-radius: 0; padding: 0; }
+
+/* Tempo and pitch on one line, no words (the user, 2026-12-01, a phone screenshot with "Tempo" and "Pitch ±0 st" circled:
+   "Get rid of word in circle. Put both on one line to save space"). The chips say what they are (BPM, the key);
+   a reset shows only once its value has moved; no frame around the pair. */
+.homemix { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 6px; row-gap: 6px;
+  background: none !important; border: 0 !important; padding: 2px 0 6px !important; margin: 0 0 4px !important; }
+.homemix #rowTempo, .homemix #rowKey { flex: none; padding: 0 !important; border: 0 !important; gap: 4px !important; flex-wrap: nowrap; }
+.homemix #rowChange { flex: 1 0 100%; }
+.homemix .row > label, .homemix #semis { display: none !important; }
+.homemix .rst:not(.on) { display: none !important; }
+.homemix .bpmchip, .homemix #keyResult { width: auto !important; padding-left: 5px !important; padding-right: 5px !important; }
+.homemix .pmpair { gap: 4px; }

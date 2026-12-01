@@ -1,7 +1,7 @@
 {
- "code": 149,
- "name": "13.9",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-13.9.apk",
- "sha256": "af71e99c0b6f42f7adae0ee6a4bac1ce9122fcd0d324977e38946e55ede82469",
- "notes": "Song lists: the artist now comes last, after length, size and date"
+ "code": 150,
+ "name": "14.0",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.0.apk",
+ "sha256": "a7f2330004eb17642e3a6bfa236e1f88f26ce69ab5965aac040885502062a879",
+ "notes": "Tempo and pitch now sit on one line, without the words Tempo and Pitch"
 }
