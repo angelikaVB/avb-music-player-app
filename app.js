@@ -1291,7 +1291,8 @@ for (const [id, left] of [["#ipSpecgram", IL], ["#ipClarityC", IL], ["#ipPunchC"
 }
 let insScrollQ = false;
 { const hi = $("#homeInfo"); try { hi.open = localStorage.getItem("homeInfoOpen") === "1"; } catch (_) { }   // closed until opened, then as left
-  hi.addEventListener("toggle", () => { try { localStorage.setItem("homeInfoOpen", hi.open ? "1" : "0"); } catch (_) { } if (hi.open) requestAnimationFrame(() => { fillEqEdit(); drawEq(); insDraw(true); }); }); }
+  $("#infoChip").classList.toggle("on", hi.open);
+  hi.addEventListener("toggle", () => { $("#infoChip").classList.toggle("on", hi.open); try { localStorage.setItem("homeInfoOpen", hi.open ? "1" : "0"); } catch (_) { } if (hi.open) requestAnimationFrame(() => { fillEqEdit(); drawEq(); insDraw(true); }); }); }
 addEventListener("scroll", () => { if (insScrollQ || !infoHome()) return; insScrollQ = true; requestAnimationFrame(() => { insScrollQ = false; insDraw(true); }); }, { passive: true });
 $("#npScroll").addEventListener("scroll", () => { if (insScrollQ || !infoShown()) return; insScrollQ = true; requestAnimationFrame(() => { insScrollQ = false; insDraw(true); }); }, { passive: true });
 
@@ -3450,6 +3451,10 @@ $("#hMore").onclick = () => { if (st.id && songs[st.id]) songMenu(st.id); };
 $("#abChip").onclick = () => abPress(); $("#abSet").onclick = () => abMenu();   // A/B: in Info since 2026-12-01
 $("#homeTools").querySelectorAll("button").forEach(b => b.onclick = () => {
   const t = b.dataset.tool;
+  if (t === "intel") {                     // Info opens in place on the Music page, from its button in this row (2026-12-01)
+    const hi = $("#homeInfo"); hi.open = !hi.open; b.classList.toggle("on", hi.open);
+    if (hi.open) requestAnimationFrame(() => b.scrollIntoView({ block: "start", behavior: "smooth" })); return;
+  }
   if (t === "words") { trOpen = !trOpen; trShow(); if (trOpen) requestAnimationFrame(() => $("#trBar").scrollIntoView({ block: "nearest", behavior: "smooth" })); return; }
   if (t === "lyrics") {
     // the lyrics full screen (Listen), unfolded and in view: the sung line lights up there; a song without

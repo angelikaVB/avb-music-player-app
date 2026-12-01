@@ -1,7 +1,7 @@
 {
- "code": 155,
- "name": "14.5",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.5.apk",
- "sha256": "147b0526c7e5954fbdd4f329cec5ec78e7d4f749c2ac725a105afb85a0c2fc0d",
- "notes": "No bold text on the Music page"
+ "code": 156,
+ "name": "14.6",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-14.6.apk",
+ "sha256": "93d5c9f29ce93b0edf9c77d424f99dd4404f145bf75858482ae7b49d944d367e",
+ "notes": "Info is back as the first button under the song and opens right there; Newest and Select are no longer bold"
 }

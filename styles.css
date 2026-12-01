@@ -1271,3 +1271,13 @@ body.searching #homeInfo { display: none !important; }
 .homemix .bpmchip, .homemix #keyResult, .homemix .ghost,
 #trBar button, #trBar .trst, .trfoot, #cutBar button, #cutBar input,
 #tab-intel #stats *, #tab-intel .bpm, #tab-intel .key, #tab-intel .cap { font-weight: 400 !important; }
+
+/* Sort and Select not bold, closer together, so the count line has room (the user, 2026-12-01: "Make newest and
+   select nonbold so hopefully that line can get shorter") */
+.countrow .libbtns { gap: 10px; }
+.countrow .libbtns .textbtn { font-weight: 400 !important; }
+
+/* Info back as the first button in the tools row (the user, 2026-12-01: "Pls return info up where it used to be"):
+   the button opens Info in place below; no heading of its own */
+#homeInfo > summary { display: none !important; }
+#homeInfo { margin-top: 0; }
