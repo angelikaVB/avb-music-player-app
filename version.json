@@ -1,7 +1,7 @@
 {
- "code": 164,
- "name": "15.4",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-15.4.apk",
- "sha256": "0f54e7c2e1dcf74bba3cb295f889cf6d7670dc9473604b522f116d36bc47d709",
- "notes": "15.4: Back from Info returns to where you opened it"
+ "code": 165,
+ "name": "15.5",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-15.5.apk",
+ "sha256": "07cf3f8f83dbde15cdb673a0e35773d60fafa589b24bcd7f2519f2a339bb6d2e",
+ "notes": "15.5: a shared song keeps its name, and an email's subject is the song"
 }
