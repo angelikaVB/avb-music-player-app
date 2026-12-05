@@ -1,7 +1,7 @@
 {
- "code": 161,
- "name": "15.1",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-15.1.apk",
- "sha256": "c6ceaf1706ccd28a49c58254721d62573e24616b441f67a2b977791c5517e9d0",
- "notes": "Freeze: the pin beside the heart keeps the song, its waveform and play buttons at the top while the rest scrolls; tap again to unfreeze"
+ "code": 162,
+ "name": "15.2",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-15.2.apk",
+ "sha256": "3cedbecbe09ff6e7351bf9ae4bbba72b1e1cfc429c21d366242cb60f6e5f171a",
+ "notes": "Tapping the song in the bottom bar takes you straight to the top of the Music page, without the jerky scroll"
 }

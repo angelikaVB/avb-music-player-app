@@ -3407,14 +3407,17 @@ $("#mini").onclick = e => {
   if (cutMode) closeCut();
   if ($("#filter").value) { $("#filter").value = ""; $("#filter").oninput(); $("#filter").blur(); }   // searching hides the song's tools
   closeDrill();
+  // straight to the top of the Music page, in one step, then Info opens below (the user, 2026-12-04: "Clicking on
+  // song should get me to top of this screen, not somewhere in the middle of it. Also clicking on song shouldnt make
+  // everything jerk crazy" - a smooth scroll ran while Info grew under it)
+  window.scrollTo({ top: 0, behavior: "instant" });
   const hi = $("#homeInfo"); if (!hi.open) hi.open = true; $("#infoChip").classList.add("on");
-  requestAnimationFrame(infoToTop);
 };
 // the tempo/key line just under the fixed top bar, Info below it (as the Info button shows it)
 function infoToTop() {
   const tb = document.querySelector(".topbar");                 // under the top bar, or under the frozen song when frozen
   const bar = document.body.classList.contains("frozen") && !$("#homeTransport").hidden ? $("#homeTransport").getBoundingClientRect().bottom : tb ? tb.getBoundingClientRect().bottom : 0;
-  window.scrollTo({ top: Math.max(0, $("#homeMix").getBoundingClientRect().top + scrollY - bar - 4), behavior: "smooth" });
+  window.scrollTo({ top: Math.max(0, $("#homeMix").getBoundingClientRect().top + scrollY - bar - 4), behavior: "instant" });   // one step: a smooth scroll jerked while Info drew
 }
 // drag along the bottom player's progress line to move forward or back; the song jumps on release
 var miniSeeking = false;
