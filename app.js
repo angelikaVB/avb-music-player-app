@@ -1753,6 +1753,9 @@ function renderList() {
   shownIds.music = ids; el.style.setProperty("--numw", String(ids.length).length + "ch");
   el.querySelectorAll("li[data-id]").forEach(li => {
     li.querySelector(".n").onclick = () => { if (pickRow(li, "music")) return;
+      // a song tapped in the list plays without Info; only the song in the bottom bar opens it (the user, 2026-12-04:
+      // "Upon clicking on song first time from list, i dont want the info page to appear")
+      { const hi = $("#homeInfo"); if (hi.open) hi.open = false; }
       const id = li.dataset.id;
       if (st.id === id && st.buffer) { if (st.playing) seek(0); else play(); return; }   // the song playing: from the start (the user, 2026-11-01); paused: carries on
       if (view === "queue") playIndex(lib.queue.indexOf(id), true); else { lib.queue = ids.slice(); save("queue"); playIndex(ids.indexOf(id), true); } };
