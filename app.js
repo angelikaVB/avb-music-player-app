@@ -3404,8 +3404,27 @@ addEventListener("resize", freezeTops);
 { let f = false; try { f = localStorage.getItem("frozen") === "1"; } catch (_) { } freezeSet(f); }
 // the song in the bottom bar opens the Music page with Info open, as the Info button does (the user, 2026-12-01:
 // "When i click at song at bottom the same screen as that when i click info should pop up")
+// where Info was opened from, so the phone's Back returns there (the user, 2026-12-04: "After i go to info page,
+// clicking BACK should return me where i originally was when i got to info page")
+let infoFrom = null;
+function infoRemember() {
+  infoFrom = { y: scrollY, recs: $("#page-recs").classList.contains("on"), filter: $("#filter").value,
+    drill: drill ? { view, listName, from: drill.from, title: $("#libName").textContent } : null };
+}
+function infoReturn() {                                          // Info closed by Back: the page, list and spot it was opened from
+  const f = infoFrom; infoFrom = null; $("#homeInfo").open = false; $("#infoChip").classList.remove("on");
+  if (!f) { window.scrollTo({ top: 0 }); return; }
+  if (f.drill && !drill) {
+    selEnd(true); drill = { from: f.drill.from }; view = f.drill.view; listName = f.drill.listName;
+    document.body.classList.add("drill"); $("#libName").textContent = f.drill.title; $("#libBack").hidden = false; renderList();
+  }
+  if (f.filter && !$("#filter").value) { $("#filter").value = f.filter; $("#filter").oninput(); }
+  if (f.recs) showPage("recs");
+  requestAnimationFrame(() => window.scrollTo({ top: f.y, behavior: "instant" }));
+}
 $("#mini").onclick = e => {
   if (e.target.closest(".minibtn")) return;
+  infoRemember();
   if ($("#page-recs").classList.contains("on")) showPage("music");
   if (cutMode) closeCut();
   if ($("#filter").value) { $("#filter").value = ""; $("#filter").oninput(); $("#filter").blur(); }   // searching hides the song's tools
@@ -3497,7 +3516,7 @@ $("#abChip").onclick = () => abPress(); $("#abSet").onclick = () => abMenu();   
 $("#homeTools").querySelectorAll("button").forEach(b => b.onclick = () => {
   const t = b.dataset.tool;
   if (t === "intel") {                     // Info opens in place on the Music page, from its button in this row (2026-12-01)
-    const hi = $("#homeInfo"); hi.open = !hi.open; b.classList.toggle("on", hi.open);
+    const hi = $("#homeInfo"); if (!hi.open) infoRemember(); hi.open = !hi.open; b.classList.toggle("on", hi.open);
     if (hi.open) requestAnimationFrame(infoToTop); return;
   }
   if (t === "words") { trOpen = !trOpen; trShow(); if (trOpen) requestAnimationFrame(() => $("#trBar").scrollIntoView({ block: "nearest", behavior: "smooth" })); return; }
@@ -4032,7 +4051,7 @@ window.avbBack = () => {
   if (!$("#installHint").hidden) { $("#installHint").hidden = true; return true; }
   // Info or Transcribe open on the Music page: Back closes it and returns to the top (the user, 2026-12-01: "Clicking
   // on go back at bottom should also take me back (to main page in this case)")
-  if (!$("#homeInfo").hidden && $("#homeInfo").open) { $("#homeInfo").open = false; window.scrollTo({ top: 0 }); return true; }
+  if (!$("#homeInfo").hidden && $("#homeInfo").open) { infoReturn(); return true; }
   if (trOpen && !$("#trBar").hidden) { trOpen = false; trShow(); window.scrollTo({ top: 0 }); return true; }
   if ($("#page-recs").classList.contains("on")) { showPage("music"); return true; }
   if (cutMode) { closeCut(); return true; }
