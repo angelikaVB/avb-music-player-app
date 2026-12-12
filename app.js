@@ -1990,6 +1990,7 @@ function songMenu(id) {
   else if (rec) items.push({ label: "Delete this recording", danger: true, run: async () => {
     if (await confirmBox("Delete this recording?", `“${songs[id].name}” is erased. This cannot be undone.`, "Delete")) { erasing = true; await removeFromApp(id, true); erasing = false; }
   } });
+  if (rec) items.unshift({ label: "Transcribe", run: () => transcribeRec(id) });     // first in a recording's menu (2026-12-11)
   const s0 = songs[id];
   sheet(items, s0 ? s0.name.replace(/\.[^.]+$/, "") : "");
 }
@@ -2756,10 +2757,31 @@ function trShown(text, segs) {                                     // the lines,
   const lines = text.split("\n");
   return lib.trTimes ? lines.map((l, i) => segs[i] && l.trim() ? `${trClock(segs[i].t0)}  ${l}` : l).join("\n") : text;
 }
+// Transcribe from a recording's ⋯ menu (the user, 2026-12-11: "to Recordings add Transcribe button at top of menu
+// with 3 dots"): the same panel, moved onto the Recordings page above the list; it goes back under the Music
+// page's tools when that page opens or its Transcribe button is pressed.
+var trAt = null;                                                   // where the panel sits on the Music page
+function trPlace(where) {
+  const bar = $("#trBar");
+  if (!trAt) { trAt = document.createComment("trBar"); bar.before(trAt); }
+  if (where === "recs") { if (bar.nextElementSibling !== $("#recList")) $("#recList").before(bar); }
+  else if (bar.previousSibling !== trAt) trAt.after(bar);
+}
+async function transcribeRec(id) {
+  if (trJob && trJob.id !== id) { toast(`Busy with “${trJob.name}”: one at a time`); return; }
+  if (st.id !== id || !st.buffer) await loadSong(id, false);
+  if (st.id !== id) return;
+  trPlace("recs"); trOpen = true; trShow();
+  requestAnimationFrame(() => {                                     // its top just under the top bar, all of it in view
+    const top = document.querySelector(".topbar"), h = top ? top.getBoundingClientRect().bottom : 0;
+    window.scrollTo({ top: window.scrollY + $("#trBar").getBoundingClientRect().top - h - 6 });
+  });
+  if (st.buffer && !trJob && !lib.trans[id]) trRun();               // not transcribed yet: it starts at once
+}
 function trShow() {
   const bar = $("#trBar"); if (!bar) return;
   $("#trChip").classList.toggle("on", trOpen);
-  bar.hidden = !trOpen || $("#homeTools").hidden;
+  bar.hidden = !trOpen || (bar.parentElement === $("#recLibrary") ? !st.id : $("#homeTools").hidden);
   if (bar.hidden) return;
   const j = trJob, mine = !!j && j.id === st.id, rec = lib.trans[st.id], ta = $("#trText");
   let status;
@@ -2858,7 +2880,7 @@ function trStop() {
 const trOut = () => $("#trText").value.replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim() + "\n";
 $("#trGo").onclick = trRun;
 $("#trClose").onclick = () => { trOpen = false; trShow(); };
-$("#trHelp").onclick = () => ask("Transcribe", "Writes down the words sung or spoken in this song or recording, on this phone or computer itself: nothing is sent anywhere. The first time, it fetches the reader (Whisper large-v3-turbo, 566 MB) once - Wi-Fi is best; after that it works without the internet. It reads the song as the file is, not with your tempo or pitch change. With a Start and an End set (the scissors; or the A and B marks), it reads only that part and puts its lines in among the song's others by time (replacing only lines that start inside it), so a song can be done a part at a time. Stop keeps the words found so far. The words can be corrected in the box. Times puts each line's start in front of it. Copy, Save (a .txt file in Downloads) and Send (to any app) take the box as it is. Use as lyrics makes the lines this song's lyrics, each lit up when it is sung.", "", "OK", "", false);
+$("#trHelp").onclick = () => ask("Transcribe", "Writes down the words sung or spoken in this song or recording, on this phone or computer itself: nothing is sent anywhere. The first time, it fetches the reader (Whisper large-v3-turbo, 566 MB) once - Wi-Fi is best; after that it works without the internet. It reads the song as the file is, not with your tempo or pitch change. With a Start and an End set (the scissors; or the A and B marks), it reads only that part and puts its lines in among the song's others by time (replacing only lines that start inside it), so a song can be done a part at a time. Stop keeps the words found so far. The words can be corrected in the box. Times puts each line's start in front of it. Copy, Save (a .txt file in Downloads) and Send (the words as text, into an email or any app) take the box as it is. A recording's ⋯ menu has Transcribe first: it opens this on the Recordings page and starts. Use as lyrics makes the lines this song's lyrics, each lit up when it is sung.", "", "OK", "", false);
 $("#trText").oninput = () => {
   const rec = lib.trans[st.id]; if (!rec || trJob && trJob.id === st.id) return;
   rec.text = $("#trText").value.replace(/\r/g, "").split("\n").map(trStrip).join("\n");
@@ -2873,7 +2895,18 @@ $("#trSave").onclick = async () => {
     else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
   } catch (err) { toast("Not saved: " + (err && err.message || err)); }
 };
-$("#trSend").onclick = () => deliverShare(new Blob([trOut()], { type: "text/plain" }), trName(st.id));
+// Send = the words themselves as text (the user, 2026-12-11: "shared as text to email etc."): they land in the
+// email's body (subject = the song) or the message, not as an attached .txt; an older phone build sends the file
+$("#trSend").onclick = async () => {
+  const text = trOut(), subject = trName(st.id).replace(/\.txt$/, "");
+  if (ANDROID && ANDROID.shareText) { ANDROID.shareText(subject, text); return; }
+  if ((!ANDROID || DESKTOP) && navigator.share) {                  // a browser, or the PC (Windows share: Mail…)
+    try { await navigator.share({ title: subject, text }); } catch (err) { if (err && err.name !== "AbortError") toast("Sharing failed: " + err.message); }
+    return;
+  }
+  if (ANDROID && !DESKTOP) { deliverShare(new Blob([text], { type: "text/plain" }), trName(st.id)); return; }
+  copyText(text).then(ok => toast(ok ? "Copied: paste it into the email or message" : "Could not copy"));
+};
 $("#trLyr").onclick = async () => {
   const rec = lib.trans[st.id]; if (!rec) return;
   const has = lib.lyrics[st.id] || (lyr && lyr.id === st.id && lyr.text.trim());
@@ -3519,7 +3552,7 @@ $("#homeTools").querySelectorAll("button").forEach(b => b.onclick = () => {
     const hi = $("#homeInfo"); if (!hi.open) infoRemember(); hi.open = !hi.open; b.classList.toggle("on", hi.open);
     if (hi.open) requestAnimationFrame(infoToTop); return;
   }
-  if (t === "words") { trOpen = !trOpen; trShow(); if (trOpen) requestAnimationFrame(() => $("#trBar").scrollIntoView({ block: "nearest", behavior: "smooth" })); return; }
+  if (t === "words") { trPlace("music"); trOpen = !trOpen; trShow(); if (trOpen) requestAnimationFrame(() => $("#trBar").scrollIntoView({ block: "nearest", behavior: "smooth" })); return; }
   if (t === "lyrics") {
     // the lyrics full screen (Listen), unfolded and in view: the sung line lights up there; a song without
     // lyrics says so and offers Edit to paste them (the button used to only scroll the Music page, unnoticed)
@@ -3579,6 +3612,7 @@ function showPage(p) {
   document.querySelectorAll(".page").forEach(e => e.classList.toggle("on", e.id === "page-" + p));
   $("#pages").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.page === p));
   document.body.classList.toggle("onrecs", p === "recs");
+  if (p !== "recs") { trPlace("music"); trShow(); }                  // Transcribe back under the Music page's tools
   if (p === "recs") { if (ANDROID) loadRecordings(); renderRecList(); requestAnimationFrame(() => { drawRecorder(); drawMeter(); }); }
   window.scrollTo({ top: 0 });
 }
