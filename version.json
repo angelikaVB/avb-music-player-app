@@ -1,7 +1,7 @@
 {
- "code": 166,
- "name": "15.6",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-15.6.apk",
- "sha256": "660712e1d988d5bcd36fc3450a64f9e79abfebd7c6ff8a50817885f98e6af918",
- "notes": "Recordings: Transcribe first in the \u22ef menu; Send gives the words as text (into an email or message)."
+ "code": 167,
+ "name": "15.7",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-15.7.apk",
+ "sha256": "0f4f2528a0f789f09a4c45e0c1d201c2a32ad0a862e50d038e1f3d221096eb40",
+ "notes": "The song list opens much faster."
 }

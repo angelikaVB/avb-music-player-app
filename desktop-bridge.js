@@ -19,7 +19,9 @@
   window.AVBAndroid = {
     platform: () => "desktop",
     // the songs
-    listMusic: () => call("listMusic"),
+    // the whole computer; of files that are the very same, the one a favorite, playlist or note is on is the one shown
+    listMusic: () => call("listMusic", window.avbKeepIds ? window.avbKeepIds() : ""),
+    scanning: () => call("scanning"),
     listRecordings: () => call("listRecordings"),
     albumArt: () => "",
     takePending: () => "[]",

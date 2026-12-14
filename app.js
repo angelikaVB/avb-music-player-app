@@ -359,7 +359,10 @@ function coverFor(name) {
 // a MIDI file is a few KB: small files say KB, not "0.0 MB"
 function sizeText(b) { return b < 1e5 ? `${Math.max(1, Math.round(b / 1e3))} KB` : `${(b / 1e6).toFixed(1)} MB`; }
 // the day a file was last saved: "Nov 28" this year, "Nov 28, 2025" before (the user, 2026-11-29: date after the size)
-function dayText(t) { const d = new Date(t); return d.toLocaleDateString("en-US", d.getFullYear() === new Date().getFullYear() ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }); }
+// (one formatter each, made once: toLocaleDateString builds a new one every call - 2.7 s of a 6.4 s start for 5,890 rows)
+const DAY_FMT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }), DAYY_FMT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+const TIME_FMT = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }), THIS_YEAR = new Date().getFullYear();
+function dayText(t) { const d = new Date(t); return (d.getFullYear() === THIS_YEAR ? DAY_FMT : DAYY_FMT).format(d); }
 const fmtOf = n => (n.split(".").pop() || "").toUpperCase();
 function bitsOf(rec) {
   // only WAV/AIFF/FLAC headers say their depth; others are compressed
@@ -446,6 +449,13 @@ async function mp4Rate(blob) {
 const ANDROID = window.AVBAndroid || null;
 // the same app on a computer (desktop-bridge.js): "phone" in the words becomes "computer", delete goes to the Recycle Bin
 const DESKTOP = !!(ANDROID && ANDROID.platform && ANDROID.platform() === "desktop");
+// the computer serves these files itself, so no offline copy: a service worker left from before the computer program
+// (the user, 2026-12-13, "Cannot read properties of null (reading 'style')") served its index.html of 12-12 with
+// today's app.js while the program was not answering yet; it and its copies go, here before anything can fail
+if (DESKTOP && navigator.serviceWorker) {
+  navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => { });
+  if (window.caches) caches.keys().then(ks => ks.filter(k => k.startsWith("avb-player-")).forEach(k => caches.delete(k))).catch(() => { });
+}
 // on the computer the player opens fully open (the user, 2026-11-05); Edge's own file handler skips the launcher, so the page sees to it
 if (DESKTOP && window.outerWidth < screen.availWidth - 40) { try { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } catch (_) { } }
 const DEV = DESKTOP ? "computer" : "phone";
@@ -1426,8 +1436,9 @@ async function shareSong(id) {
     if (why) continue;                                                          // identical: that is the Original
     options.push({ label: label + tail, run: () => shareCopy(f) });
   }
-  if (DESKTOP) options[0].label = options[0].label.replace("Original file", "Show the file in its folder");
-  sheet(options, `${DESKTOP ? "Show or save" : "Share"} “${s0.name.replace(/\.[^.]+$/, "")}”`);
+  if (DESKTOP && fileOf(id)) options.shift();            // its folder is the menu's "Open file location"
+  else if (DESKTOP) options[0].label = options[0].label.replace("Original file", "Show the file in its folder");
+  sheet(options, `${DESKTOP ? (fileOf(id) ? "Save a copy of" : "Show or save") : "Share"} “${s0.name.replace(/\.[^.]+$/, "")}”`);
 }
 async function shareOriginal(id) {
   const s0 = songs[id];
@@ -1668,7 +1679,7 @@ let phoneIds = [], recordingIds = [], phoneState = ANDROID ? "loading" : "web";
 function subLine(s) {
   // the format as a colored tag (WAV blue, MP3 pink …), then length, size, date, and the artist last
   // (the user, 2026-12-01: "make angelika von brock appear after all other stats" - a long name hid the rest)
-  const f = fmtOf(s.name), kind = { MID: "midi", MIDI: "midi", KAR: "midi", RMI: "midi", CAF: "aif", AU: "aif", WAV: "wav", MP3: "mp3", FLAC: "flac", M4A: "m4a", AAC: "m4a", MP4: "m4a", OGG: "ogg", OPUS: "ogg", AIFF: "aif", AIF: "aif", AIFC: "aif" }[f] || "other";
+  const f = fmtOf(s.name), kind = fmtKind(f);
   const bits = [];
   if (s.duration) bits.push(fmtTime(s.duration));
   if (s.size > 0) bits.push(sizeText(s.size));
@@ -1676,9 +1687,64 @@ function subLine(s) {
   if (s.artist && !/unknown/i.test(s.artist)) bits.push(esc(s.artist));
   return `<span class="ft ft-${kind}">${esc(f)}</span>` + bits.join(" · ");   // no folder: the user does not want "Download" anywhere
 }
+function fmtKind(f) {
+  return { MID: "midi", MIDI: "midi", KAR: "midi", RMI: "midi", CAF: "aif", AU: "aif", WAV: "wav", MP3: "mp3", FLAC: "flac", M4A: "m4a", AAC: "m4a", MP4: "m4a", OGG: "ogg", OPUS: "ogg", AIFF: "aif", AIF: "aif", AIFC: "aif" }[f] || "other";
+}
+// A wide window (the computer) shows the list as a table: one column per fact, a heading row whose words sort
+// (again = the other way) and a format filter (the user, 2026-12-12: "organize in columns sortable filterable
+// nicely formatted, like Song Map does" - the idea only, the player's own look). The phone keeps its two-line rows.
+const wideList = matchMedia("(min-width: 700px)");
+// the heading stays just under the top bar while the list scrolls; told by the bar itself when it changes height (reading
+// offsetHeight on every list render forced a layout of all the rows: 0.9 s at the start)
+new ResizeObserver(() => $("#listHead").style.setProperty("--toph", $(".topbar").offsetHeight + "px")).observe($(".topbar"));
+let fmtFilter = "";                                                 // "" = every format; only used while the table shows
+let folderFilter = "";                                              // "" = every folder; the same, for the Folder column
+const COLS = [                                                      // heading, its two sort orders (first click, second click)
+  { k: "nf", label: "#", sorts: ["default"] },
+  { k: "n", label: "Song", sorts: ["az", "za"] },
+  { k: "fmt", label: "Format", sorts: ["format", "formatz"] },
+  { k: "len", label: "Length", sorts: ["longest", "shortest"] },
+  { k: "size", label: "Size", sorts: ["largest", "smallest"] },
+  { k: "date", label: "Saved", sorts: ["newest", "oldest"] },
+  // where on the computer the song was found (the user, 2026-12-12: "add main folder name where it found songs")
+  { k: "folder", label: "Folder", sorts: ["folder", "folderz"] },
+  { k: "artist", label: "Artist", sorts: ["artist", "artistz"] },
+];
+function dateTimeText(t) { return dayText(t) + ", " + TIME_FMT.format(t); }
+function rowCells(s, withArtist, withFolder) {
+  const f = fmtOf(s.name), t = s.modified || s.added;
+  const where = (s.path || "") + (s.copies ? `\n${s.copies} more ${s.copies === 1 ? "copy" : "copies"} of this file elsewhere, not listed` : "");
+  return `<div class="c c-fmt"><span class="ft ft-${fmtKind(f)}">${esc(f)}</span></div><div class="c c-len">${s.duration ? fmtTime(s.duration) : ""}</div><div class="c c-size">${s.size > 0 ? sizeText(s.size) : ""}</div><div class="c c-date">${t ? dateTimeText(t) : ""}</div>`
+    + (withFolder ? `<div class="c c-folder" title="${esc(where)}">${esc(s.folder || "")}</div>` : "")
+    + (withArtist ? `<div class="c c-artist">${s.artist && !/unknown/i.test(s.artist) ? esc(s.artist) : ""}</div>` : "");
+}
+function renderListHead(formats, withArtist, folders) {
+  const el = $("#listHead");
+  el.innerHTML = COLS.filter(c => (c.k !== "artist" || withArtist) && (c.k !== "folder" || folders.length)).map(c => {
+    const at = c.sorts.indexOf(lib.sort), arrow = at < 0 || c.k === "nf" ? "" : SORTS[lib.sort].up ? " ▲" : " ▼";
+    const filt = c.k === "fmt" ? `<button class="hfilt${fmtFilter ? " on" : ""}" title="Show one format">${fmtFilter ? esc(fmtFilter) + " ✕" : "▾"}</button>`
+      : c.k === "folder" ? `<button class="hfilt hfold${folderFilter ? " on" : ""}" title="Show one folder">${folderFilter ? esc(folderFilter) + " ✕" : "▾"}</button>` : "";
+    return `<div class="h h-${c.k}"><button class="hsort${at >= 0 ? " on" : ""}" data-k="${c.k}" title="Sort by this">${c.label}${arrow}</button>${filt}</div>`;
+  }).join("");
+  const fo = el.querySelector(".hfold");
+  if (fo) fo.onclick = () => {
+    if (folderFilter) { folderFilter = ""; renderList(); return; }
+    sheet(folders.map(([f, n]) => ({ label: `${f}  (${n})`, run: () => { folderFilter = f; renderList(); } })), "Show only");
+  };
+  el.querySelectorAll(".hsort").forEach(b => b.onclick = () => {
+    const c = COLS.find(x => x.k === b.dataset.k), at = c.sorts.indexOf(lib.sort);
+    lib.sort = c.sorts[(at + 1) % c.sorts.length]; save("sort"); renderList();
+  });
+  const fb = el.querySelector(".hfilt:not(.hfold)");
+  if (fb) fb.onclick = () => {
+    if (fmtFilter) { fmtFilter = ""; renderList(); return; }
+    sheet(formats.map(([f, n]) => ({ label: `${f}  (${n})`, run: () => { fmtFilter = f; renderList(); } })), "Show only");
+  };
+}
+wideList.addEventListener("change", () => renderList());
 function emptyText() {
   if (view === "phone") return phoneState === "denied" ? "Allow AVB Player to see your music: tap All music again, then Allow."
-    : phoneState === "loading" ? `Looking for music on your ${DEV}…` : DESKTOP ? "No music found in Music, Downloads or Desktop." : "No music found on this phone.";
+    : phoneState === "loading" ? `Looking for music on your ${DEV}…` : DESKTOP ? "No music found on this computer yet." : "No music found on this phone.";
   if (view === "recordings") return "No recordings yet: tap ● Record on the Play page.";
   if (view === "queue") return ANDROID ? "Pick songs in All music, or + Open files." : "Open files to start.";
   if (view === "favorites") return "No favorites yet: tap ♡ on a song.";
@@ -1700,16 +1766,23 @@ function renderGroups(key, filter) {
 const HEART = `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 20.3s-7.6-4.6-9.2-9.3C1.7 7.6 4 4.5 7.3 4.5c2 0 3.4 1.1 4.7 2.8 1.3-1.7 2.7-2.8 4.7-2.8 3.3 0 5.6 3.1 4.5 6.5-1.6 4.7-9.2 9.3-9.2 9.3z"/></svg>`;
 // sorting the song list (remembered); "default" keeps each list's own order (newest added, last played, playlist order)
 const FORMAT_ORDER = ["WAV", "AIFF", "AIF", "CAF", "FLAC", "ALAC", "M4A", "MP3", "AAC", "OGG", "OPUS", "AU", "MID", "MIDI", "KAR", "RMI"];
+const artistOf = s => s.artist && !/unknown/i.test(s.artist) ? s.artist : "\uffff";   // no artist: last
 const SORTS = {
   default: { label: "Default order", short: "Sort" },
   newest: { label: "Newest first", short: "Newest", cmp: (a, b) => (b.added || 0) - (a.added || 0) },
-  oldest: { label: "Oldest first", short: "Oldest", cmp: (a, b) => (a.added || 0) - (b.added || 0) },
-  az: { label: "Name A–Z", short: "A–Z", cmp: (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }) },
+  oldest: { label: "Oldest first", short: "Oldest", up: true, cmp: (a, b) => (a.added || 0) - (b.added || 0) },
+  az: { label: "Name A–Z", short: "A–Z", up: true, cmp: (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }) },
   za: { label: "Name Z–A", short: "Z–A", cmp: (a, b) => b.name.localeCompare(a.name, undefined, { numeric: true, sensitivity: "base" }) },
   largest: { label: "Largest first", short: "Largest", cmp: (a, b) => (b.size || 0) - (a.size || 0) },
-  smallest: { label: "Smallest first", short: "Smallest", cmp: (a, b) => (a.size || 0) - (b.size || 0) },
+  smallest: { label: "Smallest first", short: "Smallest", up: true, cmp: (a, b) => (a.size || 0) - (b.size || 0) },
   longest: { label: "Longest first", short: "Longest", cmp: (a, b) => (b.duration || 0) - (a.duration || 0) },
-  format: { label: "Format: WAV, AIFF, FLAC, M4A, MP3…", short: "Format", cmp: (a, b) => {
+  shortest: { col: true, up: true, short: "Shortest", cmp: (a, b) => (a.duration || 0) - (b.duration || 0) },
+  formatz: { col: true, short: "Format", cmp: (a, b) => SORTS.format.cmp(b, a) },
+  folder: { col: true, up: true, short: "Folder", cmp: (a, b) => (a.folder || "￿").localeCompare(b.folder || "￿", undefined, { sensitivity: "base" }) || (b.added || 0) - (a.added || 0) },
+  folderz: { col: true, short: "Folder", cmp: (a, b) => (b.folder || "").localeCompare(a.folder || "", undefined, { sensitivity: "base" }) || (b.added || 0) - (a.added || 0) },
+  artist: { col: true, up: true, short: "Artist", cmp: (a, b) => artistOf(a).localeCompare(artistOf(b), undefined, { sensitivity: "base" }) || SORTS.az.cmp(a, b) },
+  artistz: { col: true, short: "Artist", cmp: (a, b) => artistOf(b).localeCompare(artistOf(a), undefined, { sensitivity: "base" }) || SORTS.az.cmp(a, b) },
+  format: { label: "Format: WAV, AIFF, FLAC, M4A, MP3…", short: "Format", up: true, cmp: (a, b) => {
     const r = f => { const i = FORMAT_ORDER.indexOf(fmtOf(f.name)); return i < 0 ? 99 : i; };
     return r(a) - r(b) || (b.added || 0) - (a.added || 0);
   } },
@@ -1719,7 +1792,7 @@ function sortIds(ids) {
   if (!s || !s.cmp) return ids;
   return ids.slice().sort((x, y) => s.cmp(songs[x], songs[y]));
 }
-$("#sortMusic").onclick = () => sheet(Object.entries(SORTS).map(([k, s]) => ({
+$("#sortMusic").onclick = () => sheet(Object.entries(SORTS).filter(([, s]) => !s.col).map(([k, s]) => ({
   label: s.label + (lib.sort === k ? "  ✓" : ""), run: () => { lib.sort = k; save("sort"); renderList(); },
 })), "Sort songs");
 // All music: the phone's songs, plus every favorite kept inside the app (opened from Drive, WhatsApp...),
@@ -1738,19 +1811,31 @@ function renderList() {
   if (view === "added") view = ANDROID ? "phone" : "queue";        // no "Added" list any more: its songs are in All music
   renderShelves();
   const filter = $("#filter").value.toLowerCase();
-  if (view === "artists" || view === "albums") { renderGroups(view === "artists" ? "artist" : "album", filter); return; }
+  if (view === "artists" || view === "albums") { $("#listHead").hidden = true; renderGroups(view === "artists" ? "artist" : "album", filter); return; }
   let ids = view === "group" ? phoneIds.filter(x => !lib.hidden.includes(x) && (songs[x][groupBy] || "Unknown") === groupName)
     : view === "phone" ? allMusicIds() : view === "recordings" ? recordingIds : view === "queue" ? lib.queue : view === "favorites" ? lib.favorites
     : view === "added" ? Object.keys(songs).filter(id => !songs[id].url && !isRecording(id)).sort((a, b) => (songs[b].added || 0) - (songs[a].added || 0))
     : view === "recent" ? lib.recent : (lib.playlists.find(p => p.name === listName) || { items: [] }).items;
   ids = ids.filter(id => !isRecording(id) && !String(id).startsWith("r:"));
   ids = ids.filter(id => songs[id] && ((songs[id].name + " " + (songs[id].artist || "") + " " + (songs[id].album || "")).toLowerCase().includes(filter)));
+  const table = wideList.matches, counts = new Map();
+  for (const id of ids) { const f = fmtOf(songs[id].name); counts.set(f, (counts.get(f) || 0) + 1); }
+  if (!table || !counts.has(fmtFilter)) fmtFilter = "";             // the filter lives in the table's heading only
+  if (fmtFilter) ids = ids.filter(id => fmtOf(songs[id].name) === fmtFilter);
+  const folders = new Map();                                        // the Folder column: only where songs say their folder (the computer)
+  if (table) for (const id of ids) { const f = songs[id].folder; if (f) folders.set(f, (folders.get(f) || 0) + 1); }
+  if (!folders.has(folderFilter)) folderFilter = "";
+  if (folderFilter) ids = ids.filter(id => songs[id].folder === folderFilter);
+  const withArtist = table && ids.some(id => songs[id].artist && !/unknown/i.test(songs[id].artist));
+  const folderList = [...folders.entries()].sort((a, b) => b[1] - a[1]), withFolder = folderList.length > 0;
+  if (table) renderListHead([...counts.entries()].sort((a, b) => b[1] - a[1]), withArtist, folderList);
+  $("#listHead").hidden = !table || !counts.size;
   ids = sortIds(ids);
   $("#sortMusic").textContent = lib.sort === "default" ? "Sort" : SORTS[lib.sort].short + " ▾";
   const el = $("#list");
-  el.innerHTML = ids.map((id, i) => { const s = songs[id]; return `<li data-id="${id}" class="${id === st.id ? "now" : ""}"><div class="nf"><div class="num">${i + 1}</div><button class="fav${lib.favorites.includes(id) ? " on" : ""}" title="Favorite">${HEART}</button></div><div class="n"><div class="name">${s.name.replace(/\.[^.]+$/, "")}</div><div class="sub">${subLine(s)}</div></div>${rowEnd(id, "music")}</li>`; }).join("")
+  el.innerHTML = ids.map((id, i) => { const s = songs[id]; return `<li data-id="${id}" class="${id === st.id ? "now" : ""}"><div class="nf"><div class="num">${i + 1}</div><button class="fav${lib.favorites.includes(id) ? " on" : ""}" title="Favorite">${HEART}</button></div><div class="n"><div class="name">${s.name.replace(/\.[^.]+$/, "")}</div><div class="sub">${subLine(s)}</div></div>${table ? rowCells(s, withArtist, withFolder) : ""}${rowEnd(id, "music")}</li>`; }).join("")
     || `<li class="muted">${emptyText()}</li>`;
-  shownIds.music = ids; el.style.setProperty("--numw", String(ids.length).length + "ch");
+  shownIds.music = ids; el.style.setProperty("--numw", String(ids.length).length + "ch"); $("#listHead").style.setProperty("--numw", String(ids.length).length + "ch");
   el.querySelectorAll("li[data-id]").forEach(li => {
     li.querySelector(".n").onclick = () => { if (pickRow(li, "music")) return;
       // a song tapped in the list plays without Info; only the song in the bottom bar opens it (the user, 2026-12-04:
@@ -1771,7 +1856,7 @@ function renderList() {
   });
   $("#viewAdded").hidden = true;                                   // the user does not want an "Added" list
   const n = ids.length;
-  if (view === "phone") $("#storage").textContent = phoneState === "ok" ? `${n} song${n === 1 ? "" : "s"} on this ${DEV}` : "";
+  if (view === "phone") $("#storage").textContent = phoneState === "ok" ? `${n} song${n === 1 ? "" : "s"} on this ${DEV}` + scanNote() : "";
   else if (view === "added") $("#storage").textContent = `${n} song${n === 1 ? "" : "s"} opened with +, kept in the app`;
   else if (drill || view === "group") $("#storage").textContent = `${n} song${n === 1 ? "" : "s"}`;
   else if (view === "recordings") $("#storage").textContent = ANDROID ? `${n} recording${n === 1 ? "" : "s"} · saved in ${RECS_PLACE}` : `${n} recording${n === 1 ? "" : "s"} · kept in the app`;
@@ -1786,6 +1871,13 @@ let longAt = 0;
 function rowEnd(id, where) {
   return sel.where === where ? `<span class="check">✓</span>` : `<button class="icon more" title="More">⋯</button>`;
 }
+// the computer's file behind a song ("" when it is only a copy kept in the app), and handing files to the
+// program next door, which carries them under the mouse as Windows' own file drag (launcher\Desktop.cs DragOut)
+const fileOf = id => { if (!DESKTOP || !songs[id]) return ""; const f = songs[id].url && /^[mr]:/.test(id) ? id : phoneTwin(id); return f ? String(f).slice(2) : ""; };
+function dragOut(ids) {
+  const files = ids.map(fileOf).filter(Boolean);
+  if (files.length) fetch("/__bridge/dragOut", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([files.join(",")]) }).catch(() => { });
+}
 function wireRow(li, where) {
   const id = li.dataset.id;
   li.classList.toggle("sel", sel.where === where && sel.ids.has(id));
@@ -1793,6 +1885,12 @@ function wireRow(li, where) {
   const chk = li.querySelector(".check"); if (chk) chk.onclick = () => pickRow(li, where);
   let timer = null, x0 = 0, y0 = 0;
   li.addEventListener("contextmenu", e => e.preventDefault());
+  // on the computer a row drags out as its file - into Ableton, Reaper, Music Tools, a folder (the user, 2026-12-12:
+  // "make any audio draggable from here to DAW"); a ticked row takes every ticked song with it
+  if (DESKTOP && fileOf(id)) {
+    li.draggable = true;
+    li.addEventListener("dragstart", e => { e.preventDefault(); stop(); dragOut(sel.where === where && sel.ids.has(id) ? [...sel.ids] : [id]); });
+  }
   li.addEventListener("pointerdown", e => {
     x0 = e.clientX; y0 = e.clientY;
     timer = setTimeout(() => { timer = null; longAt = Date.now(); if (navigator.vibrate) navigator.vibrate(15); selStart(where, id); }, 480);
@@ -1974,8 +2072,9 @@ function songMenu(id) {
   ];
   if (view === "queue") items.push({ label: "Remove from queue", run: () => { const i = lib.queue.indexOf(id); if (i >= 0) { lib.queue.splice(i, 1); if (i < lib.index) lib.index--; else if (i === lib.index) lib.index = -1; } save("queue"); save("index"); renderList(); } });
   if (view === "list") items.push({ label: "Remove from this playlist", run: () => { const p = lib.playlists.find(p => p.name === listName); p.items = p.items.filter(x => x !== id); save("playlists"); renderList(); } });
-  items.unshift({ label: DESKTOP ? "Show in folder / save a copy" : "Share", run: () => shareSong(id) }, { label: "Save as MP3 or smaller WAV", run: () => saveAsMenu(id) }, { label: "Rename", run: () => renameSong(id) });
+  items.unshift({ label: DESKTOP ? (fileOf(id) ? "Save a copy" : "Show in folder / save a copy") : "Share", run: () => shareSong(id) }, { label: "Save as MP3 or smaller WAV", run: () => saveAsMenu(id) }, { label: "Rename", run: () => renameSong(id) });
   if (ANDROID && !DESKTOP && ANDROID.pcSendBegin) items.splice(1, 0, { label: "Send to Music Tools by AVB", run: () => sendToPc(id) });
+  if (fileOf(id)) items.unshift({ label: "Open file location", run: () => ANDROID.shareMedia(fileOf(id)) });   // the user, 2026-12-12
   const rec = isRecording(id);
   const twin = phoneTwin(id);                         // the phone file behind an app copy, when it can be found
   // a copy kept only in the app (opened from Drive or another app, no file of its own on the phone)
@@ -3424,6 +3523,7 @@ $("#npClose").onclick = closeNP;
 // waveform and the play buttons under the top bar while the rest scrolls beneath; tap it again to let them go.
 function freezeTops() {                                          // (a list inside: placeWave can call this before the code below has run)
   const on = document.body.classList.contains("frozen");
+  if (!on) { for (const s of ["#homeTitle", "#homeWave", "#homeTransport"]) $(s).style.top = ""; return; }   // no heights read when not frozen (0.7 s at the start)
   const tb = document.querySelector(".topbar"); let y = tb ? tb.offsetHeight : 0;
   for (const s of ["#homeTitle", "#homeWave", "#homeTransport"]) { const el = $(s); el.style.top = on ? y + "px" : ""; if (on && !el.hidden) y += el.offsetHeight; }
 }
@@ -4036,12 +4136,29 @@ function phoneEntries(json, kind, prefix) {
   for (const m of JSON.parse(json || "[]")) {
     const id = prefix + m.id;
     songs[id] = { id, name: m.name, title: m.title, artist: m.artist, album: m.album, duration: m.duration / 1000, size: m.size,
-                  type: m.mime, url: m.url, folder: m.folder, kind, added: m.added, modified: m.modified };
+                  type: m.mime, url: m.url, folder: m.folder, path: m.path, copies: m.copies, kind, added: m.added, modified: m.modified };
     out.push(id);
   }
   return out;
 }
 let phoneSeen = "";
+// The computer looks through every drive in the background (launcher\Desktop.cs) and the list shows what it knew
+// last time meanwhile; the count line carries a clock while that runs (the user's rule: a wait shows a clock).
+let scanFrom = 0, scanClock = 0;
+function scanNote() { return scanFrom ? ` · Looking through the drives… ${Math.max(0, Math.round((Date.now() - scanFrom) / 1000))} s` : ""; }
+function scanBegin(seconds) {
+  scanFrom = Date.now() - (seconds || 0) * 1000;
+  clearInterval(scanClock);
+  scanClock = setInterval(() => { const el = $("#storage"); if (view === "phone" && el.textContent) el.textContent = el.textContent.replace(/ · Looking through the drives….*$/, "") + scanNote(); }, 1000);
+}
+function scanEnd() {
+  if (!scanFrom) return;
+  scanFrom = 0; clearInterval(scanClock);
+  const el = $("#storage"); el.textContent = el.textContent.replace(/ · Looking through the drives….*$/, "");
+}
+// of files that are the very same, the computer lists the one that already carries something of the user's
+window.avbKeepIds = () => [...new Set([...lib.favorites, ...lib.playlists.flatMap(p => p.items || []), ...lib.recent,
+  ...Object.keys(lib.marks), ...Object.keys(lib.notes), ...Object.keys(lib.lyrics)])].filter(id => String(id).startsWith("m:")).map(id => id.slice(2)).join(",");
 function loadPhone(ask) {
   if (!ANDROID || !ANDROID.listMusic) return;
   const r = ANDROID.listMusic(!!ask);
@@ -4071,7 +4188,7 @@ function loadRecordings() {
   recsSeen = r; recordingIds = phoneEntries(r, "recording", "r:"); renderList(); if ($("#page-recs").classList.contains("on")) renderRecList();
 }
 window.avbPhoneReady = () => { loadPhone(false); loadRecordings(); };
-if (ANDROID) { $("#viewQueue").hidden = true; if (view === "queue") view = "phone"; $("#viewPhone").hidden = false; $("#viewArtists").hidden = false; $("#viewAlbums").hidden = false; setTimeout(() => { loadPhone(true); loadRecordings(); }, 300); }
+if (ANDROID) { $("#viewQueue").hidden = true; if (view === "queue") view = "phone"; $("#viewPhone").hidden = false; $("#viewArtists").hidden = false; $("#viewAlbums").hidden = false; setTimeout(() => { loadPhone(true); loadRecordings(); }, DESKTOP ? 0 : 300); }
 else recordingIds = Object.values(songs).filter(x => x.kind === "recording").sort((a, b) => b.added - a.added).map(x => x.id);
 if (ANDROID && ANDROID.askDefault) { $("#makeDefault").hidden = false; $("#makeDefault").onclick = () => ANDROID.askDefault(); }
 // the phone's Back key: one step back at a time; only from the plain Music page does it leave (music keeps playing)
@@ -4124,6 +4241,11 @@ if (["localhost", "127.0.0.1"].includes(location.hostname) && location.port === 
   if (first) { history.replaceState(null, "", "/"); takeLocal(first.split(",")); }
   const events = new EventSource("/__events");
   events.onmessage = e => { if (e.data) takeLocal(e.data.split(",")); };
+  // the walk of the drives for songs: its clock, and the list again when it ends
+  const scanState = () => { try { const s = ANDROID.scanning(); if (typeof s === "number" && s >= 0) scanBegin(s); else scanEnd(); } catch (_) { } };
+  events.onopen = scanState;
+  events.addEventListener("scan", () => scanBegin(0));
+  events.addEventListener("music", () => { scanEnd(); phoneRecheck(); });
 }
 
 // a test hook: ?demo=<url> loads a file without a file picker (used only on localhost)

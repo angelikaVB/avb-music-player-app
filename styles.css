@@ -69,6 +69,9 @@ button.primary, label.primary { color: #fff; cursor: pointer; background: linear
 .sec .dot { width: 10px; height: 10px; border-radius: 3px; } .sec .bar { height: 7px; border-radius: 4px; background: var(--run); }
 .list { list-style: none; margin: 0; padding: 0; }
 .list li { display: flex; align-items: center; gap: 10px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+/* rows off screen are not laid out until scrolled near (thousands of songs on a computer); "auto" keeps a row's real height once seen */
+#list > li { content-visibility: auto; contain-intrinsic-size: auto 57px; }
+@media (min-width: 700px) { #list > li { contain-intrinsic-size: auto 32px; } }
 .list li .n { flex: 1; min-width: 0; } .list li .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .list li.now .name { color: #93C5FD; } .list li .sub { color: var(--text3); font-size: 12px; }
 .list li .thumb { width: 40px; height: 40px; border-radius: 9px; flex: none; background: linear-gradient(135deg, #1e1b4b, #7c3aed); }
@@ -1315,3 +1318,35 @@ body.frozen #homeWave { margin: 0 -16px !important; padding: 4px 16px 10px; }
 body.frozen #homeTransport { margin: 0 -16px 4px !important; padding: 0 16px 6px; box-shadow: 0 6px 10px -6px rgba(0,0,0,.6); }
 #hFreeze { color: var(--text3); }
 #hFreeze.on { color: #E8C373; }
+
+/* A wide window (the computer): the song list is a table - one column per fact, headings that sort and a format
+   filter (the user, 2026-12-12: "organize in columns sortable filterable nicely formatted"). The phone's two-line
+   rows are untouched below 700 px. */
+.listhead { display: none; }
+@media (min-width: 700px) {
+  .listhead:not([hidden]) { display: flex; align-items: center; gap: 6px; padding: 3px 0; border-bottom: 1px solid var(--line2); position: sticky; top: var(--toph, 0px); z-index: 3; background: #0B0B20; }
+  body.frozen .listhead { position: static; }
+  .listhead .h { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .listhead button { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12.5px; color: var(--text3); white-space: nowrap; }
+  .listhead button:hover { color: var(--text); }
+  .listhead button.on { color: var(--gold); }
+  .listhead .hfilt { border: 1px solid var(--line2); border-radius: 6px; padding: 0 6px; font-size: 11.5px; }
+  .list li .nf, .listhead .h-nf { width: calc(var(--numw, 2ch) + 22px); flex: none; }
+  .list li[data-id] .n, .listhead .h-n { flex: 1 1 0; min-width: 120px; max-width: 620px; }
+  .list li[data-id] .sub { display: none; }
+  .list li[data-id] .c { flex: none; font-size: 13px; color: var(--text2, var(--text3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .list li .c .ft { margin: 0; }
+  .list li .c-fmt, .listhead .h-fmt { width: 88px; flex: none; }
+  .list li .c-len, .listhead .h-len { width: 58px; flex: none; text-align: right; justify-content: flex-end; }
+  .list li .c-size, .listhead .h-size { width: 74px; flex: none; text-align: right; justify-content: flex-end; }
+  .list li .c-date, .listhead .h-date { width: 168px; flex: none; padding-left: 14px; box-sizing: border-box; }
+  .list li .c-folder, .listhead .h-folder { width: 150px; flex: 0 1 150px; min-width: 60px; }
+  .listhead .hfold { max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+  .list li .c-artist, .listhead .h-artist { width: 200px; flex: 0 1 200px; }
+  .list li[data-id] { padding: 3px 0; }
+  .list li[data-id]:hover { background: rgba(255,255,255,.04); }
+  .list li[data-id] .more { height: 26px; }
+  .listhead::after { content: ""; width: 30px; flex: none; margin-right: -6px; }   /* the rows' ⋯ */
+  .list li[data-id] .check { margin: 0 -4px 0 2px; }
+  #sortMusic { display: none; }
+}
