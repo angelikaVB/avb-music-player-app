@@ -187,8 +187,10 @@ async function loadSong(id, autoplay = true) {
   if (songs[id]) $("#title").textContent = songs[id].name.replace(/\.[^.]+$/, "");
   $("#npArtist").textContent = ""; setMiniPlay(false);
   cutMode = false; cutFmt = "";
-  updateMini(); placeWave(); renderList(); if ($("#page-recs").classList.contains("on")) renderRecList();
+  updateMini(); placeWave(); nowRow(); if ($("#page-recs").classList.contains("on")) renderRecList();
   let rec = null;
+  // the computer's list is still on its way (just started): the song's own line alone
+  if (!songs[id] && DESKTOP && String(id).startsWith("m:")) { try { phoneEntries(await ANDROID.songEntry(id.slice(2)), "phone", "m:"); } catch (_) { } if (token !== loadSeq) return; }
   if (songs[id] && songs[id].url) {
     // a song on the phone (All music / Recordings): read it where it is
     try {
@@ -243,7 +245,7 @@ async function loadSong(id, autoplay = true) {
   updateMini(); placeWave();
   if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: $("#title").textContent, artist: "AVB Player" });
   mediaReport();
-  renderList();
+  nowRow();
 }
 // ---- our own reader for uncompressed files the browser engine refuses
 function decodePcm(ab, headerOnly) {
@@ -1559,16 +1561,21 @@ async function sendToPc(id) {
     toast(res.words);
   } catch (err) { clearInterval(clock); toast("Not sent: " + (err && err.message || err)); }
 }
+// a file to the phone's side in pieces; false when it stopped taking them (no room)
+async function sendChunks(id, blob) {
+  const step = 768 * 1024;
+  for (let p = 0; p < blob.size; p += step) {
+    const bytes = new Uint8Array(await blob.slice(p, p + step).arrayBuffer());
+    let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    if (!ANDROID.saveChunk(id, btoa(bin))) return false;
+  }
+  return true;
+}
 async function deliverShare(blob, name) {
   if (ANDROID && ANDROID.shareBegin) {
     const id = ANDROID.shareBegin(name, blob.type || "audio/*");
     if (id < 0) { toast("Could not prepare the file"); return; }
-    const step = 768 * 1024;
-    for (let p = 0; p < blob.size; p += step) {
-      const bytes = new Uint8Array(await blob.slice(p, p + step).arrayBuffer());
-      let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-      if (!ANDROID.saveChunk(id, btoa(bin))) { toast("Could not prepare the file"); return; }
-    }
+    if (!(await sendChunks(id, blob))) { toast("Could not prepare the file"); return; }
     ANDROID.shareEnd(id);
     return;
   }
@@ -1807,6 +1814,15 @@ function allMusicIds() {
   if (!extra.length) return phone;
   return [...phone, ...extra].sort((a, b) => (songs[b].added || 0) - (songs[a].added || 0));
 }
+// another song is the one playing: on the computer only its row is lit - all 6000 rows were made anew, twice for
+// every song opened (2026-12-15: 0.3 of its 0.5 s)
+function nowRow() {
+  if (!DESKTOP || view === "recent" || !shownIds.music.length) { renderList(); return; }
+  renderShelves();
+  $("#list").querySelectorAll("li.now").forEach(li => { if (li.dataset.id !== st.id) li.classList.remove("now"); });
+  const at = shownIds.music.indexOf(st.id), li = at >= 0 ? $("#list").children[at] : null;
+  if (li && li.dataset.id === st.id) li.classList.add("now");
+}
 function renderList() {
   if (view === "added") view = ANDROID ? "phone" : "queue";        // no "Added" list any more: its songs are in All music
   renderShelves();
@@ -1929,20 +1945,27 @@ function updateSelbar() {
   for (const id of [...sel.ids]) if (!songs[id]) sel.ids.delete(id);
   const n = sel.ids.size, all = shownIds[sel.where].length;
   $("#selCount").textContent = `${n} selected`;
-  $("#selAll").textContent = n && n === all ? "None" : "All";
-  $("#selDel").disabled = !n; $("#selMore").disabled = !n; $("#selRemove").disabled = !n;
+  document.querySelectorAll(".selall").forEach(b => b.textContent = n && n === all ? "None" : "All");
+  for (const b of ["#selDel", "#selShare", "#selFav", "#selList", "#selRemove"]) $(b).disabled = !n;
+  $("#selRename").disabled = n !== 1;
+  const music = sel.where === "music";                                 // recordings have no favorites or playlists
+  $("#selFav").hidden = $("#selList").hidden = !music;
+  $("#selFav").textContent = n && [...sel.ids].every(id => lib.favorites.includes(id)) ? "Unfavorite" : "Favorite";
   const webRecs = !ANDROID && sel.where === "recs";              // in the browser a recording lives only in the app
   $("#selRemove").hidden = webRecs;
   $("#selDel").textContent = ANDROID ? `Delete from ${DEV}` : "Delete";
 }
 $("#selMusic").onclick = () => sel.where === "music" ? selEnd() : selStart("music");
 $("#selRecs").onclick = () => sel.where === "recs" ? selEnd() : selStart("recs");
-$("#selClose").onclick = () => selEnd();
-$("#selAll").onclick = () => {
+document.querySelectorAll(".selall").forEach(b => b.onclick = () => {
   const ids = shownIds[sel.where] || [];
   if (sel.ids.size === ids.length) sel.ids.clear(); else ids.forEach(id => sel.ids.add(id));
   sel.where === "music" ? renderList() : renderRecList();
-};
+});
+// every action is a button on the bar, none under a More (the user, 2026-12-23: "instead of none and more do actual
+// buttons for share etc"); All / None is in the list's head beside Done.  On the computer Share shows the file in its folder
+if (DESKTOP) $("#selShare").textContent = "Show in folder";
+$("#selShare").onclick = () => { if (sel.ids.size) shareMany([...sel.ids]); };
 $("#selDel").onclick = () => deleteMany([...sel.ids]);
 $("#selRemove").onclick = () => removeMany([...sel.ids]);
 // "Remove from player": phone files are only hidden (they stay on the phone, Undo brings them back);
@@ -1958,26 +1981,24 @@ async function removeMany(ids) {
     lib.hidden = lib.hidden.filter(x => !ids.includes(x)); save("hidden"); renderList(); renderRecList();
   });
 }
-$("#selMore").onclick = () => {
-  const ids = [...sel.ids]; if (!ids.length) return;
-  const n = ids.length, word = sel.where === "recs" ? (n === 1 ? "recording" : "recordings") : (n === 1 ? "song" : "songs");
+$("#selRename").onclick = () => { const id = [...sel.ids][0]; if (!id) return; selEnd(true); renameSong(id); };
+$("#selFav").onclick = () => {
+  const ids = [...sel.ids], n = ids.length; if (!n) return;
   const allFav = ids.every(id => lib.favorites.includes(id));
-  const items = [{ label: `Share ${n} ${word}`, run: () => shareMany(ids) }];
-  if (n === 1) items.push({ label: "Rename", run: () => { selEnd(true); renameSong(ids[0]); } });
-  if (sel.where === "music") {
-    items.push({ label: allFav ? "Remove from favorites" : "Add to favorites", run: () => {
-      if (allFav) lib.favorites = lib.favorites.filter(x => !ids.includes(x)); else lib.favorites = [...ids.filter(x => !lib.favorites.includes(x)), ...lib.favorites];
-      if (!allFav && !ANDROID) { for (const x of ids) if (songs[x] && !isRecording(x) && !lib.queue.includes(x)) lib.queue.push(x); save("queue"); }   // in My songs too
-      save("favorites"); $("#heart").textContent = lib.favorites.includes(st.id) ? "♥" : "♡"; selEnd(); toast(allFav ? `${n} removed from favorites` : `${n} added to favorites`);
-    } });
-    for (const p of lib.playlists) items.push({ label: `Add to ${p.name}`, run: () => { for (const id of ids) if (!p.items.includes(id)) p.items.push(id); save("playlists"); selEnd(); toast(`${n} added to ${p.name}`); } });
-    items.push({ label: `New playlist with these ${n}`, run: () => { selEnd(true); newPlaylist(ids); } });
-    if (view === "queue") items.push({ label: "Remove from queue", run: () => {
-      const cur = lib.queue[lib.index]; lib.queue = lib.queue.filter(x => !ids.includes(x)); lib.index = lib.queue.indexOf(cur);
-      save("queue"); save("index"); selEnd();
-    } });
-    if (view === "list") items.push({ label: "Remove from this playlist", run: () => { const p = lib.playlists.find(p => p.name === listName); p.items = p.items.filter(x => !ids.includes(x)); save("playlists"); selEnd(); } });
-  }
+  if (allFav) lib.favorites = lib.favorites.filter(x => !ids.includes(x)); else lib.favorites = [...ids.filter(x => !lib.favorites.includes(x)), ...lib.favorites];
+  if (!allFav && !ANDROID) { for (const x of ids) if (songs[x] && !isRecording(x) && !lib.queue.includes(x)) lib.queue.push(x); save("queue"); }   // in My songs too
+  save("favorites"); $("#heart").textContent = lib.favorites.includes(st.id) ? "♥" : "♡"; selEnd(); toast(allFav ? `${n} removed from favorites` : `${n} added to favorites`);
+};
+$("#selList").onclick = () => {
+  const ids = [...sel.ids]; if (!ids.length) return;
+  const n = ids.length, word = n === 1 ? "song" : "songs", items = [];
+  for (const p of lib.playlists) items.push({ label: `Add to ${p.name}`, run: () => { for (const id of ids) if (!p.items.includes(id)) p.items.push(id); save("playlists"); selEnd(); toast(`${n} added to ${p.name}`); } });
+  items.push({ label: `New playlist with ${n === 1 ? "this song" : `these ${n}`}`, run: () => { selEnd(true); newPlaylist(ids); } });
+  if (view === "queue") items.push({ label: "Remove from queue", run: () => {
+    const cur = lib.queue[lib.index]; lib.queue = lib.queue.filter(x => !ids.includes(x)); lib.index = lib.queue.indexOf(cur);
+    save("queue"); save("index"); selEnd();
+  } });
+  if (view === "list") items.push({ label: "Remove from this playlist", run: () => { const p = lib.playlists.find(p => p.name === listName); p.items = p.items.filter(x => !ids.includes(x)); save("playlists"); selEnd(); } });
   sheet(items, `${n} ${word} selected`);
 };
 async function deleteMany(ids) {
@@ -2013,6 +2034,25 @@ async function deleteMany(ids) {
   if (androidAsks) offerManaged();
 }
 async function shareMany(ids) {
+  // the phone: every ticked song goes, also those kept only in the app (opened from Drive or another app) - they were left out
+  if (ANDROID && ANDROID.shareManyBegin) {
+    const media = new Set(), own = [];
+    for (const id of ids) { const m = /^[mr]:/.test(id) ? id : phoneTwin(id); if (m) media.add(m); else own.push(id); }
+    selEnd();
+    toast("Preparing to share…");
+    let missed = 0;
+    if (!ANDROID.shareManyBegin()) { toast("Could not prepare the songs"); return; }
+    for (const id of own) {
+      const rec = await songGet(id).catch(() => null);
+      if (!rec || !rec.blob) { missed++; continue; }
+      const f = ANDROID.shareManyAdd(songs[id].name);
+      const ok = f >= 0 && await sendChunks(f, rec.blob);
+      if (f < 0 || !ANDROID.shareManyAdded(f, ok) || !ok) missed++;
+    }
+    if (missed) toast(`${missed} could not be read and ${missed === 1 ? "was" : "were"} left out`);
+    if (media.size || own.length > missed) ANDROID.shareManySend([...media].map(x => x.slice(2)).join(","));
+    return;
+  }
   if (ANDROID && ANDROID.shareMediaMany) {
     const media = [...new Set(ids.map(id => /^[mr]:/.test(id) ? id : phoneTwin(id)).filter(Boolean))];
     if (media.length < ids.length) toast(`${ids.length - media.length} of them ${ids.length - media.length === 1 ? "is" : "are"} not on the ${DEV} and ${ids.length - media.length === 1 ? "was" : "were"} left out`);
@@ -4159,9 +4199,20 @@ function scanEnd() {
 // of files that are the very same, the computer lists the one that already carries something of the user's
 window.avbKeepIds = () => [...new Set([...lib.favorites, ...lib.playlists.flatMap(p => p.items || []), ...lib.recent,
   ...Object.keys(lib.marks), ...Object.keys(lib.notes), ...Object.keys(lib.lyrics)])].filter(id => String(id).startsWith("m:")).map(id => id.slice(2)).join(",");
+let listBusy = false, listAgain = false, listFirst = true;
 function loadPhone(ask) {
   if (!ANDROID || !ANDROID.listMusic) return;
-  const r = ANDROID.listMusic(!!ask);
+  if (!ANDROID.listMusicLater) { tookList(ANDROID.listMusic(!!ask)); return; }
+  // the computer: asked for without holding the page; its first answer is last time's list, the next one is checked
+  if (listBusy) { listAgain = true; return; }
+  listBusy = true;
+  ANDROID.listMusicLater().then(r => {
+    if (listFirst) { listFirst = false; listAgain = true; }
+    if (sel.where && phoneState === "ok") phoneRecheck(); else tookList(r);      // never under a selection
+  }, () => { if (phoneState === "loading") setTimeout(() => loadPhone(false), 3000); })
+    .finally(() => { listBusy = false; if (listAgain) { listAgain = false; loadPhone(false); } });
+}
+function tookList(r) {
   if (r === "PERMISSION") { phoneState = "denied"; renderList(); return; }       // the app asked; avbPhoneReady() follows
   if (r === phoneSeen && phoneState === "ok") return;                            // nothing new: the list stays exactly as it is
   phoneSeen = r; phoneIds = phoneEntries(r, "phone", "m:"); phoneState = "ok"; renderList();
@@ -4188,7 +4239,8 @@ function loadRecordings() {
   recsSeen = r; recordingIds = phoneEntries(r, "recording", "r:"); renderList(); if ($("#page-recs").classList.contains("on")) renderRecList();
 }
 window.avbPhoneReady = () => { loadPhone(false); loadRecordings(); };
-if (ANDROID) { $("#viewQueue").hidden = true; if (view === "queue") view = "phone"; $("#viewPhone").hidden = false; $("#viewArtists").hidden = false; $("#viewAlbums").hidden = false; setTimeout(() => { loadPhone(true); loadRecordings(); }, DESKTOP ? 0 : 300); }
+const OPENING = DESKTOP && new URLSearchParams(location.search).has("open");      // started on a song: it plays first, the list comes after
+if (ANDROID) { $("#viewQueue").hidden = true; if (view === "queue") view = "phone"; $("#viewPhone").hidden = false; $("#viewArtists").hidden = false; $("#viewAlbums").hidden = false; if (!OPENING) setTimeout(() => { loadPhone(true); loadRecordings(); }, DESKTOP ? 0 : 300); }
 else recordingIds = Object.values(songs).filter(x => x.kind === "recording").sort((a, b) => b.added - a.added).map(x => x.id);
 if (ANDROID && ANDROID.askDefault) { $("#makeDefault").hidden = false; $("#makeDefault").onclick = () => ANDROID.askDefault(); }
 // the phone's Back key: one step back at a time; only from the plain Music page does it leave (music keeps playing)
@@ -4226,19 +4278,24 @@ if ("launchQueue" in window) {
 // Windows opens with it - ?open=<ids> at the start, more through /__events while the window is up
 if (["localhost", "127.0.0.1"].includes(location.hostname) && location.port === "47812") {
   const takeLocal = async list => {
-    const files = [];
+    // the file plays from where it is, as the same song All music shows (its favorite, notes and markers with it);
+    // it used to be copied into the app first, again at every double-click
+    const ids = [];
     for (const n of list) {
-      try {
-        const r = await fetch(`/__open/${n}`, { cache: "no-store" });
-        if (!r.ok) continue;
-        const b = await r.blob();
-        files.push(new File([b], decodeURIComponent(r.headers.get("X-Name") || "Song"), { type: b.type || "audio/*", lastModified: Date.now() }));
-      } catch (_) { }
+      try { ids.push(...phoneEntries(await (await fetch(`/__opened/${n}`, { cache: "no-store" })).text(), "phone", "m:")); } catch (_) { }
     }
-    if (files.length) await addFiles(files, true);
+    if (!ids.length) { toast("Could not open that song"); return; }
+    for (const id of ids) if (!lib.queue.includes(id)) lib.queue.push(id);
+    lib.index = lib.queue.indexOf(ids[0]); save("queue"); save("index");
+    showPage("music"); if (!$("#np").hidden) closeNP();
+    await loadSong(ids[0], true);
   };
   const first = new URLSearchParams(location.search).get("open");
-  if (first) { history.replaceState(null, "", "/"); takeLocal(first.split(",")); }
+  if (first !== null) {
+    history.replaceState(null, "", "/");
+    const list = () => { loadPhone(true); loadRecordings(); };
+    Promise.race([takeLocal(first.split(",")), new Promise(r => setTimeout(r, 5000))]).then(list, list);
+  }
   const events = new EventSource("/__events");
   events.onmessage = e => { if (e.data) takeLocal(e.data.split(",")); };
   // the walk of the drives for songs: its clock, and the list again when it ends

@@ -529,12 +529,19 @@ body.drill #tab-songs .libhead h2 { margin-top: 10px; }
 #recInfo.warn { color: #fff; background: rgba(220,38,38,.85); border-radius: 12px; padding: 8px 12px; font-weight: 700; font-size: 13.5px; line-height: 1.35; }
 /* selection bar: two rows, the two removals spelled out */
 .selbar { flex-direction: column; align-items: stretch; gap: 8px; }
-.selrow { display: flex; align-items: center; gap: 8px; }
-.selrow #selCount { flex: 1; font-weight: 700; white-space: nowrap; }
-.selrow.two button { flex: 1; height: 46px; border-radius: 12px; font-weight: 800; font-size: 14.5px; }
+.selrow { display: flex; align-items: center; gap: 6px; }
+.selrow #selCount { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; white-space: nowrap; }
+.selrow button:not(.icon) { flex: 0 1 auto; height: 38px; padding: 0 8px; border-radius: 11px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.selrow.two { gap: 6px; }
+.selrow.two button:not(.icon) { flex: 1 1 auto; height: 34px; padding: 0 6px; font-size: 13px; }
+.selrow button[hidden] { display: none; }
+.selrow #selShare { padding: 0 16px; border: 0; background: linear-gradient(180deg, #FBE29A, #D9A441); color: #1B1405; font-weight: 700; }
+.selall { display: none; }
+body.selecting .selall { display: inline-block; }
+body.selecting #sortMusic { display: none; }
 .selrow.two .danger { background: #B91C1C; border: 0; color: #fff; }
 .selrow button:disabled { opacity: .4; }
-body.selecting { padding-bottom: 140px; }
+body.selecting { padding-bottom: 116px; }
 /* the header is solid: content never shows through it */
 .top { background: rgba(11,10,31,.97); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 /* lists: a track number instead of a placeholder square, tighter rows */

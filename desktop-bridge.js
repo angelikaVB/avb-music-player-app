@@ -14,6 +14,14 @@
     if (x.status !== 200) throw new Error(name + " failed");
     return JSON.parse(x.responseText).r;
   };
+  // the same without holding the page: the list of a whole computer can take the disk a minute, and the page
+  // (its buttons, a song being opened) stood still for all of it (2026-12-15)
+  const callLater = async (name, ...args) => {
+    const x = await fetch("/__bridge/" + name, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(args) });
+    if (!x.ok) throw new Error(name + " failed");
+    return (await x.json()).r;
+  };
+  let changes = 0;                       // deletes and renames so far: a list asked for before one is out of date
   const later = f => setTimeout(f, 0);
   const none = () => { };
   window.AVBAndroid = {
@@ -21,6 +29,10 @@
     // the songs
     // the whole computer; of files that are the very same, the one a favorite, playlist or note is on is the one shown
     listMusic: () => call("listMusic", window.avbKeepIds ? window.avbKeepIds() : ""),
+    listMusicLater: async () => {
+      for (;;) { const n = changes, r = await callLater("listMusic", window.avbKeepIds ? window.avbKeepIds() : ""); if (n === changes) return r; }
+    },
+    songEntry: id => callLater("entry", id),
     scanning: () => call("scanning"),
     listRecordings: () => call("listRecordings"),
     albumArt: () => "",
@@ -30,8 +42,8 @@
     saveChunk: (id, b64) => call("saveChunk", id, b64),
     saveEnd: id => call("saveEnd", id),
     // delete (to the Recycle Bin) and rename: the answers come back the way the phone sends them
-    deletePhone: (ids, token) => later(() => { let ok = false; try { ok = !!call("deleteFiles", ids); } catch (_) { } window.avbDeleted && window.avbDeleted(token, ok); }),
-    renamePhone: (id, name, token) => later(() => { let r = ""; try { r = call("rename", id, name) || ""; } catch (_) { } window.avbRenamed && window.avbRenamed(token, r); }),
+    deletePhone: (ids, token) => later(() => { let ok = false; try { ok = !!call("deleteFiles", ids); changes++; } catch (_) { } window.avbDeleted && window.avbDeleted(token, ok); }),
+    renamePhone: (id, name, token) => later(() => { let r = ""; try { r = call("rename", id, name) || ""; changes++; } catch (_) { } window.avbRenamed && window.avbRenamed(token, r); }),
     canManageMedia: () => true,          // a computer asks nothing more than the app's own question
     askManageMedia: () => true,
     // share = show the file in File Explorer

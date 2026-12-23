@@ -111,7 +111,7 @@
       <button data-view="albums" id="viewAlbums" hidden>Albums</button>
     </nav>
     <!-- the song count, with Sort and Select on the same line -->
-    <div class="countrow"><div class="faint" id="storage"></div><span class="libbtns"><button class="textbtn" id="sortMusic" title="Sort the list">Sort</button><button class="textbtn" id="selMusic">Select</button></span></div>
+    <div class="countrow"><div class="faint" id="storage"></div><span class="libbtns"><button class="textbtn" id="sortMusic" title="Sort the list">Sort</button><button class="textbtn selall">All</button><button class="textbtn" id="selMusic">Select</button></span></div>
     <div class="listhead" id="listHead" hidden></div>
     <ul class="list" id="list"></ul>
     <div class="footlinks"><button class="textbtn" id="makeDefault" hidden>Make AVB Player your default player</button></div>
@@ -158,7 +158,7 @@
   </section>
 
   <section class="shelf library" id="recLibrary">
-    <div class="libhead"><h2>Previous recordings</h2><span><button class="textbtn" id="selRecs">Select</button> <button class="textbtn" id="recSeeAll" hidden>See all ›</button></span></div>
+    <div class="libhead"><h2>Previous recordings</h2><span><button class="textbtn selall">All</button> <button class="textbtn" id="selRecs">Select</button> <button class="textbtn" id="recSeeAll" hidden>See all ›</button></span></div>
     <div class="faint" id="recsInfo"></div>
     <ul class="list" id="recList"></ul>
   </section>
@@ -363,12 +363,13 @@
 <div class="mkedit" id="mkEdit" hidden></div>
 <div class="selbar" id="selbar" hidden>
   <div class="selrow">
-    <button class="icon" id="selClose" title="Done">✕</button>
     <span id="selCount">0 selected</span>
-    <button class="ghost" id="selAll">All</button>
-    <button class="ghost" id="selMore">More</button>
+    <button class="ghost" id="selFav">Favorite</button>
+    <button class="ghost" id="selList">Playlist</button>
+    <button id="selShare">Share</button>
   </div>
   <div class="selrow two">
+    <button class="ghost" id="selRename">Rename</button>
     <button class="ghost" id="selRemove">Remove from player</button>
     <button class="danger" id="selDel">Delete from phone</button>
   </div>
