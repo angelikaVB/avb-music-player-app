@@ -1,7 +1,7 @@
 {
- "code": 168,
- "name": "15.8",
- "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-15.8.apk",
- "sha256": "e3752158426e5a2564338c49ebc0599ee4a6016e2c08f54ea4a769a07c85ab32",
- "notes": "Select several songs: Share, Favorite and Playlist are now buttons, and every selected song is shared. Big songs sent with Gmail keep their full name."
+ "code": 169,
+ "name": "15.9",
+ "url": "https://angelikavb.github.io/avb-music-player-app/AVB-Player-15.9.apk",
+ "sha256": "30cdc95d0b13eab4c6036c85b73b2688e2590a701fb7e47b736a40e66fddbe70",
+ "notes": "Saving shows \"Saving, do not close\" with the percent until the file is complete."
 }

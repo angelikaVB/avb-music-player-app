@@ -21,6 +21,20 @@
     if (!x.ok) throw new Error(name + " failed");
     return (await x.json()).r;
   };
+  // About one connection in 250 to the program next door fails (ERR_CONNECTION_TIMED_OUT, measured 2026-12-25), and a cut
+  // takes a hundred: one in three broke halfway.  So saving asks again; a piece says where it belongs (at), so one that
+  // did arrive is not written twice.
+  const again = f => { for (let n = 1; ; n++) try { return f(); } catch (e) { if (n === 6) throw e; } };
+  const at = {};
+  const savePiece = async (id, b64) => {
+    const from = at[id] || 0;
+    for (let n = 1; ; n++) try {
+      const ok = await callLater("saveChunk", id, b64, from);
+      if (ok) at[id] = from + b64.length / 4 * 3 - (b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0);
+      return ok;
+    } catch (e) { if (n === 6) throw e; await new Promise(r => setTimeout(r, 100 * n)); }
+  };
+  const saveEnd = (id, show) => { delete at[id]; return again(() => call("saveEnd", id, !!show)); };
   let changes = 0;                       // deletes and renames so far: a list asked for before one is out of date
   const later = f => setTimeout(f, 0);
   const none = () => { };
@@ -38,9 +52,9 @@
     albumArt: () => "",
     takePending: () => "[]",
     // saving: copies and cuts to Downloads, recordings to Music\AVB Player Recordings
-    saveBegin: (name, mime, where) => call("saveBegin", name, mime, where || "downloads"),
-    saveChunk: (id, b64) => call("saveChunk", id, b64),
-    saveEnd: id => call("saveEnd", id),
+    saveBegin: (name, mime, where) => again(() => call("saveBegin", name, mime, where || "downloads")),
+    saveChunk: savePiece,                // a promise here, true/false at once on the phone: await it
+    saveEnd: id => saveEnd(id),
     // delete (to the Recycle Bin) and rename: the answers come back the way the phone sends them
     deletePhone: (ids, token) => later(() => { let ok = false; try { ok = !!call("deleteFiles", ids); changes++; } catch (_) { } window.avbDeleted && window.avbDeleted(token, ok); }),
     renamePhone: (id, name, token) => later(() => { let r = ""; try { r = call("rename", id, name) || ""; changes++; } catch (_) { } window.avbRenamed && window.avbRenamed(token, r); }),
@@ -49,8 +63,8 @@
     // share = show the file in File Explorer
     shareMedia: id => call("reveal", id),
     shareMediaMany: ids => call("reveal", ids),
-    shareBegin: (name, mime) => call("saveBegin", name, mime, "downloads"),
-    shareEnd: id => call("saveEnd", id, true),
+    shareBegin: (name, mime) => again(() => call("saveBegin", name, mime, "downloads")),
+    shareEnd: id => saveEnd(id, true),
     shareApp: link => { try { navigator.clipboard.writeText(link); } catch (_) { } },
     // Settings
     addToHome: () => !!call("addToHome"),

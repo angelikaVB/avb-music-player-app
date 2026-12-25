@@ -1379,6 +1379,15 @@ function saveName(part, f) {
   return `${stem}${tags.length ? ` (${tags.join(", ")})` : ""}.${f.kind}`;
 }
 let saving = null;
+// While a file is being made and written the screen says so, and closing asks first (the user, 2026-12-25, after a
+// cut was left a third written: "it should be obvious on the screen stating do not close")
+let saveJobs = 0;
+function saveBar(pct) { const e = $("#savebar"); e.hidden = !saveJobs; e.textContent = `Saving, do not close${pct >= 0 ? ` · ${pct}%` : ""}`; }
+async function whileSaving(work) {
+  saveJobs++; saveBar();
+  try { return await work(); } finally { saveJobs--; saveBar(); }
+}
+window.addEventListener("beforeunload", e => { if (saveJobs) { e.preventDefault(); e.returnValue = ""; } });
 // a copy of the loaded song: the piece asked for, tempo/key, EQ, back to its own rate, then the format
 async function makeCopy(part, f, onStage) {
   let chans = channelsOf(st.buffer); let sr = st.sr;
@@ -1394,7 +1403,8 @@ async function makeCopy(part, f, onStage) {
   const { bytes, mime } = await encode(chans, sr, f);
   return { blob: new Blob([bytes], { type: mime }), name: saveName(part, f), note };
 }
-async function saveCopy() {
+const saveCopy = () => whileSaving(saveCopyNow);
+async function saveCopyNow() {
   if (!st.buffer || saving) return;
   const part = $("#part").value, f = fmtChoice();
   if (saveReason(part, f)) return;
@@ -1486,7 +1496,8 @@ async function saveAsMenu(id) {
     (rate / 1000).toFixed(1).replace(".0", "") + " kHz", ch === 1 ? "mono" : ch === 2 ? "stereo" : `${ch} channels`, size ? sizeText(size) : ""].filter(Boolean).join(" · ");
   sheet(items, `Save “${st.name.replace(/\.[^.]+$/, "")}” as${changes ? ` (with your ${changes})` : ""}`, "Now: " + now);
 }
-async function saveAs(f) {
+const saveAs = f => whileSaving(() => saveAsNow(f));
+async function saveAsNow(f) {
   if (saving) return;
   const t0 = performance.now(); let stage = "Preparing"; saving = true;
   const clock = setInterval(() => toast(`${stage}… ${((performance.now() - t0) / 1000).toFixed(0)} s`), 600);
@@ -1567,7 +1578,7 @@ async function sendChunks(id, blob) {
   for (let p = 0; p < blob.size; p += step) {
     const bytes = new Uint8Array(await blob.slice(p, p + step).arrayBuffer());
     let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    if (!ANDROID.saveChunk(id, btoa(bin))) return false;
+    if (!(await ANDROID.saveChunk(id, btoa(bin)))) return false;
   }
   return true;
 }
@@ -1604,7 +1615,8 @@ async function resample(chans, from, to) {
   const out = await off.startRendering();
   return channelsOf(out);
 }
-async function androidSave(blob, name, where = "downloads") {
+const androidSave = (blob, name, where) => whileSaving(() => androidSaveNow(blob, name, where));
+async function androidSaveNow(blob, name, where = "downloads") {
   const id = ANDROID.saveBegin(name, blob.type || "audio/wav", where);
   if (id < 0) throw new Error("could not create the file in Downloads");
   const step = 768 * 1024;
@@ -1612,7 +1624,9 @@ async function androidSave(blob, name, where = "downloads") {
     const bytes = new Uint8Array(await blob.slice(p, p + step).arrayBuffer());
     let bin = "";
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    if (!ANDROID.saveChunk(id, btoa(bin))) throw new Error("writing to Downloads failed");
+    if (!(await ANDROID.saveChunk(id, btoa(bin)))) throw new Error("writing to Downloads failed");
+    saveBar(Math.min(99, Math.floor((p + step) / blob.size * 100)));
+    if (!document.hidden) await new Promise(r => setTimeout(r, 0));      // lets the screen show it (a hidden page's timers are slow)
   }
   if (!ANDROID.saveEnd(id)) throw new Error("finishing the file in Downloads failed");
 }
